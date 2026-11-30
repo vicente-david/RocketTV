@@ -119,11 +119,14 @@ CREATE TABLE SeriesMatch (
     Team1Score          INT     NOT NULL DEFAULT 0,
     Team2Score          INT     NOT NULL DEFAULT 0,
     BestOf              INT     NOT NULL CHECK (BestOf IN (5, 7)),
+    RoundNum            INT     CHECK (RoundNum >= 1),
+    BracketSlot         INT     CHECK (BracketSlot >= 1),
     PRIMARY KEY (TournamentID, MatchID),
     FOREIGN KEY (TournamentID) REFERENCES Tournament(TournamentID)
         ON DELETE CASCADE,
     FOREIGN KEY (Team1ID) REFERENCES Team(TeamID),
     FOREIGN KEY (Team2ID) REFERENCES Team(TeamID),
+    UNIQUE (TournamentID, RoundNum, BracketSlot),
     CHECK (Team1ID != Team2ID)
 );
 
