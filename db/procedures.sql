@@ -19,6 +19,18 @@ CREATE OR REPLACE VIEW TournamentInfo AS
            NULL, T.StartDate, T.EndDate
     FROM Tournament T JOIN Open O ON O.TournamentID = T.TournamentID;
 
+CREATE OR REPLACE VIEW MatchSummary AS
+    SELECT SM.TournamentID, TI.Name AS TournamentName, SM.MatchID,
+           SM.Team1ID, T1.TeamName AS Team1Name,
+           SM.Team2ID, T2.TeamName AS Team2Name,
+           SM.Team1Score, SM.Team2Score, SM.BestOf, SM.RoundNum, SM.BracketSlot,
+           (SELECT MIN(G.Date) FROM Game G
+            WHERE G.TournamentID = SM.TournamentID AND G.MatchID = SM.MatchID) AS MatchDate
+    FROM SeriesMatch SM
+    JOIN TournamentInfo TI ON TI.TournamentID = SM.TournamentID
+    JOIN Team T1 ON T1.TeamID = SM.Team1ID
+    JOIN Team T2 ON T2.TeamID = SM.Team2ID;
+
 DROP PROCEDURE IF EXISTS GetAllTeams;
 DROP PROCEDURE IF EXISTS GetTeamsByRegion;
 DROP PROCEDURE IF EXISTS GetPlayerCareerStats;
@@ -28,6 +40,7 @@ DROP PROCEDURE IF EXISTS GetTournaments;
 DROP PROCEDURE IF EXISTS GetTournament;
 DROP PROCEDURE IF EXISTS GetTournamentStandings;
 DROP PROCEDURE IF EXISTS GetRegions;
+DROP PROCEDURE IF EXISTS GetTournamentMatches;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -171,5 +184,26 @@ BEGIN
         RegionName AS region_name
     FROM Region
     ORDER BY RegionName ASC;
+END //
+
+CREATE PROCEDURE GetTournamentMatches(IN p_tournament_id INT)
+BEGIN
+    SELECT
+        TournamentID AS tournament_id,
+        TournamentName AS tournament_name,
+        MatchID AS match_id,
+        Team1ID as team1_id,
+        Team1Name AS team1_name,
+        Team2ID as team2_id,
+        Team2Name AS team2_name,
+        Team1Score AS team1_score,
+        Team2Score AS team2_score,
+        BestOf AS best_of,
+        RoundNum AS round,
+        BracketSlot AS bracket_slot,
+        MatchDate AS date
+    FROM MatchSummary
+    WHERE TournamentID = p_tournament_id
+    ORDER BY RoundNum, BracketSlot;
 END //
 DELIMITER ;

@@ -53,7 +53,7 @@ def tournament(request, tournament_id):
     return JsonResponse({
         "tournament": info[0],
         "standings": call("GetTournamentStandings", [tournament_id]),
-        "matches": [], # filled in once schema includes matches with bracket rounds
+        "matches": call("GetTournamentMatches", [tournament_id]), # filled in once schema includes matches with bracket rounds
     })
 
 def regions(request):
