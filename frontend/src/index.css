@@ -15,7 +15,7 @@ main { max-width: 900px; margin: 0 auto; padding: 1rem 16px 4rem; }
 .logo { color: var(--h); font-weight: 800; font-size: 1.25rem; } .logo span { color: var(--accent2); } .logo:hover { text-decoration: none; }
 .searchbox { flex: 1; } .searchbox input { width: 100%; }
 .login-link { white-space: nowrap; }
-.tabs { display: flex; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--line); padding: 0 8px; }
+.tabs { display: flex; justify-content: space-around; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--line); padding: 0 8px; }
 .tabs a { padding: 12px 14px; color: var(--text); white-space: nowrap; border-bottom: 3px solid transparent; }
 .tabs a.active { color: var(--h); border-bottom-color: var(--accent2); } .tabs a:hover { text-decoration: none; color: var(--h); }
 input, select { background: var(--panel2); color: var(--h); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: inherit; min-height: 44px; }
