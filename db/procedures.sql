@@ -1,10 +1,33 @@
 USE rockettv;
 
+CREATE OR REPLACE VIEW TournamentInfo AS
+    SELECT T.TournamentID, 'Worlds' AS Type, W.SeasonID,
+           NULL AS SplitNum, NULL AS RegionName, NULL AS OpenNum,
+           CONCAT(W.SeasonID, ' Worlds') AS Name,
+           W.Location, T.StartDate, T.EndDate
+    FROM Tournament T JOIN Worlds W ON W.TournamentID = T.TournamentID
+    UNION ALL
+    SELECT T.TournamentID, 'Major', M.SeasonID,
+           M.SplitNum, NULL, NULL,
+           CONCAT(M.SeasonID, ' Split ', M.SplitNum, ' Major'),
+           M.Location, T.StartDate, T.EndDate
+    FROM Tournament T JOIN Major M ON M.TournamentID = T.TournamentID
+    UNION ALL
+    SELECT T.TournamentID, 'Open', O.SeasonID,
+           O.SplitNum, O.RegionName, O.OpenNum,
+           CONCAT(O.SeasonID, ' Split ', O.SplitNum, ' ', O.RegionName, ' Open ', O.OpenNum),
+           NULL, T.StartDate, T.EndDate
+    FROM Tournament T JOIN Open O ON O.TournamentID = T.TournamentID;
+
 DROP PROCEDURE IF EXISTS GetAllTeams;
 DROP PROCEDURE IF EXISTS GetTeamsByRegion;
 DROP PROCEDURE IF EXISTS GetPlayerCareerStats;
 DROP PROCEDURE IF EXISTS GetPlayer;
 DROP PROCEDURE IF EXISTS GetPlayerTeamHistory;
+DROP PROCEDURE IF EXISTS GetTournaments;
+DROP PROCEDURE IF EXISTS GetTournament;
+DROP PROCEDURE IF EXISTS GetTournamentStandings;
+DROP PROCEDURE IF EXISTS GetRegions;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -94,4 +117,59 @@ BEGIN
     WHERE PPT.PlayerID = p_player_id
     ORDER BY start_date DESC;
 END // 
+
+CREATE PROCEDURE GetTournaments()
+BEGIN
+    SELECT 
+        TournamentID AS tournament_id,
+        Type AS type,
+        SeasonID AS season_id,
+        SplitNum AS split_num,
+        RegionName AS region_name,
+        Name AS name,
+        Location AS location,
+        StartDate AS start_date, 
+        EndDate AS end_date
+    FROM TournamentInfo
+    ORDER BY StartDate DESC;
+END //
+
+CREATE PROCEDURE GetTournament(IN p_tournament_id INT)
+BEGIN
+    SELECT 
+        TournamentID AS tournament_id,
+        Type AS type,
+        SeasonID AS season_id,
+        SplitNum AS split_num,
+        RegionName AS region_name,
+        Name AS name,
+        Location AS location,
+        StartDate AS start_date, 
+        EndDate AS end_date
+    FROM TournamentInfo
+    WHERE TournamentID = p_tournament_id;
+END //
+
+CREATE PROCEDURE GetTournamentStandings(IN p_tournament_id INT)
+BEGIN
+    SELECT 
+        Tm.TeamID AS team_id, 
+        Tm.TeamName AS team_name, 
+        Tm.RegionName AS region_name,
+        TPT.Seed AS seed, 
+        TPT.Placement AS placement, 
+        TPT.Points AS points
+    FROM TeamParticipatesInTournament TPT
+    JOIN Team Tm ON Tm.TeamID = TPT.TeamID
+    WHERE TPT.TournamentID = p_tournament_id
+    ORDER BY TPT.Placement IS NULL, TPT.Placement, TPT.Seed;
+END //
+
+CREATE PROCEDURE GetRegions()
+BEGIN 
+    SELECT 
+        RegionName AS region_name
+    FROM Region
+    ORDER BY RegionName ASC;
+END //
 DELIMITER ;

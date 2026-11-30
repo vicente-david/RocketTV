@@ -42,3 +42,20 @@ def player(request, player_id):
         "totals": call("GetPlayerCareerStats", [player_id])[0],
         "teams":  call("GetPlayerTeamHistory", [player_id]),
     })
+
+def tournaments(request):
+    return JsonResponse({"tournaments": call("GetTournaments")})
+
+def tournament(request, tournament_id):
+    info = call("GetTournament", [tournament_id])
+    if not info:
+        return JsonResponse({"error": "Tournament not found."}, status = 404)
+    return JsonResponse({
+        "tournament": info[0],
+        "standings": call("GetTournamentStandings", [tournament_id]),
+        "matches": [], # filled in once schema includes matches with bracket rounds
+    })
+
+def regions(request):
+    info = [region["region_name"] for region in call("GetRegions")]
+    return JsonResponse({"regions": info})
