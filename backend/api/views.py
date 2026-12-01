@@ -53,7 +53,7 @@ def tournament(request, tournament_id):
     return JsonResponse({
         "tournament": info[0],
         "standings": call("GetTournamentStandings", [tournament_id]),
-        "matches": call("GetTournamentMatches", [tournament_id]), # filled in once schema includes matches with bracket rounds
+        "matches": call("GetTournamentMatches", [tournament_id]),
     })
 
 def regions(request):
@@ -62,3 +62,14 @@ def regions(request):
 
 def recent_matches(request):
     return JsonResponse({"matches": call("GetRecentMatches")})
+
+def team_by_id(request, team_id):
+    info = call("GetTeam", [team_id])
+    if not info:
+        return JsonResponse({"error": "Team not found."}, status=404)
+    return JsonResponse({
+        "team": info[0],
+        "roster": call("GetTeamRoster", [team_id]),
+        "record": call("GetTeamRecord", [team_id])[0],
+        "matches": call("GetTeamMatches", [team_id]),
+    })

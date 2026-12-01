@@ -41,6 +41,11 @@ DROP PROCEDURE IF EXISTS GetTournament;
 DROP PROCEDURE IF EXISTS GetTournamentStandings;
 DROP PROCEDURE IF EXISTS GetRegions;
 DROP PROCEDURE IF EXISTS GetTournamentMatches;
+DROP PROCEDURE IF EXISTS GetRecentMatches;
+DROP PROCEDURE IF EXISTS GetTeamRecord;
+DROP PROCEDURE IF EXISTS GetTeam;
+DROP PROCEDURE IF EXISTS GetTeamRoster;
+DROP PROCEDURE IF EXISTS GetTeamMatches;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -210,7 +215,7 @@ END //
 CREATE PROCEDURE GetRecentMatches()
 BEGIN
     SELECT
-    TournamentID AS tournament_id,
+        TournamentID AS tournament_id,
         TournamentName AS tournament_name,
         MatchID AS match_id,
         Team1ID as team1_id,
@@ -226,5 +231,67 @@ BEGIN
     FROM MatchSummary
     ORDER BY MatchDate DESC
     LIMIT 5;
+END //
+
+CREATE PROCEDURE GetTeamRecord(IN p_team_id INT)
+BEGIN
+    SELECT
+        COALESCE(SUM(CASE
+            WHEN Team1ID = p_team_id AND Team1Score > Team2Score THEN 1
+            WHEN Team2ID = p_team_id AND Team2Score > Team1Score THEN 1
+            ELSE 0 END), 0) AS match_wins,
+        COALESCE(SUM(CASE
+            WHEN Team1ID = p_team_id AND Team1Score < Team2Score THEN 1
+            WHEN Team2ID = p_team_id AND Team2Score < Team1Score THEN 1
+            ELSE 0 END), 0) AS match_losses
+    FROM SeriesMatch
+    WHERE Team1ID = p_team_id OR Team2ID = p_team_id;
+END //
+
+CREATE PROCEDURE GetTeam(IN p_team_id INT)
+BEGIN
+    SELECT
+        TeamID      AS team_id,
+        TeamName    AS team_name,
+        RegionName  AS region_name
+    FROM Team
+    WHERE TeamID = p_team_id;
+END //
+
+CREATE PROCEDURE GetTeamRoster(IN p_team_id INT)
+BEGIN
+    SELECT
+        P.PlayerID        AS player_id,
+        Username        AS username,
+        Name            AS name,
+        OriginCountry   AS origin_country,
+        Role            AS role,
+        StartDate       AS start_date,
+        EndDate         AS end_date
+    FROM PlayerPlaysForTeam PPT
+    JOIN Player P 
+        ON PPT.PlayerID = P.PlayerID
+    WHERE PPT.EndDate IS NULL AND PPT.TeamID = p_team_id;
+END //
+
+CREATE PROCEDURE GetTeamMatches(IN p_team_id INT)
+BEGIN
+    SELECT
+        TournamentID AS tournament_id,
+        TournamentName AS tournament_name,
+        MatchID AS match_id,
+        Team1ID as team1_id,
+        Team1Name AS team1_name,
+        Team2ID as team2_id,
+        Team2Name AS team2_name,
+        Team1Score AS team1_score,
+        Team2Score AS team2_score,
+        BestOf AS best_of,
+        RoundNum AS round,
+        BracketSlot AS bracket_slot,
+        MatchDate AS date
+    FROM MatchSummary
+    WHERE Team1ID = p_team_id OR Team2ID = p_team_id
+    ORDER BY MatchDate DESC;
 END //
 DELIMITER ;
