@@ -206,4 +206,25 @@ BEGIN
     WHERE TournamentID = p_tournament_id
     ORDER BY RoundNum, BracketSlot;
 END //
+
+CREATE PROCEDURE GetRecentMatches()
+BEGIN
+    SELECT
+    TournamentID AS tournament_id,
+        TournamentName AS tournament_name,
+        MatchID AS match_id,
+        Team1ID as team1_id,
+        Team1Name AS team1_name,
+        Team2ID as team2_id,
+        Team2Name AS team2_name,
+        Team1Score AS team1_score,
+        Team2Score AS team2_score,
+        BestOf AS best_of,
+        RoundNum AS round,
+        BracketSlot AS bracket_slot,
+        MatchDate AS date
+    FROM MatchSummary
+    ORDER BY MatchDate DESC
+    LIMIT 5;
+END //
 DELIMITER ;

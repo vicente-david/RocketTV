@@ -10,4 +10,5 @@ urlpatterns = [
     path("tournaments/", views.tournaments),
     path("tournaments/<int:tournament_id>/", views.tournament),
     path("regions/", views.regions),
+    path("matches/recent/", views.recent_matches)
 ]

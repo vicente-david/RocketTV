@@ -59,3 +59,6 @@ def tournament(request, tournament_id):
 def regions(request):
     info = [region["region_name"] for region in call("GetRegions")]
     return JsonResponse({"regions": info})
+
+def recent_matches(request):
+    return JsonResponse({"matches": call("GetRecentMatches")})
