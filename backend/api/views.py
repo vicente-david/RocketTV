@@ -66,10 +66,20 @@ def recent_matches(request):
 def team_by_id(request, team_id):
     info = call("GetTeam", [team_id])
     if not info:
-        return JsonResponse({"error": "Team not found."}, status=404)
+        return JsonResponse({"error": "Team not found."}, status = 404)
     return JsonResponse({
         "team": info[0],
         "roster": call("GetTeamRoster", [team_id]),
         "record": call("GetTeamRecord", [team_id])[0],
         "matches": call("GetTeamMatches", [team_id]),
     })
+
+LEADERBOARD_STATS = {"goals", "assists", "saves", "score", "demos", "rating"}
+def leaderboard(request, stat, region):
+    if stat not in LEADERBOARD_STATS:
+        return JsonResponse({"error": "Unknown stat."}, status = 404)
+    if stat == "rating":
+        rows = call("GetRatingLeaderboard", [region])
+    else:
+        rows = call("GetLeaderboard", [stat, region])
+    return JsonResponse({"rows": rows})

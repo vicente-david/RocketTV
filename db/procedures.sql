@@ -46,6 +46,8 @@ DROP PROCEDURE IF EXISTS GetTeamRecord;
 DROP PROCEDURE IF EXISTS GetTeam;
 DROP PROCEDURE IF EXISTS GetTeamRoster;
 DROP PROCEDURE IF EXISTS GetTeamMatches;
+DROP PROCEDURE IF EXISTS GetLeaderboard;
+DROP PROCEDURE IF EXISTS GetRatingLeaderboard;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -293,5 +295,59 @@ BEGIN
     FROM MatchSummary
     WHERE Team1ID = p_team_id OR Team2ID = p_team_id
     ORDER BY MatchDate DESC;
+END //
+
+CREATE PROCEDURE GetLeaderboard(IN p_stat VARCHAR(20), IN p_region VARCHAR(100))
+BEGIN
+    SELECT 
+        P.PlayerID AS player_id,
+        P.Username AS username, 
+        T.TeamName AS team_name,
+        COUNT(*) AS games,
+        SUM(CASE p_stat
+            WHEN 'goals'   THEN PPG.Goals
+            WHEN 'assists' THEN PPG.Assists
+            WHEN 'saves'   THEN PPG.Saves
+            WHEN 'score'   THEN PPG.Score
+            WHEN 'demos'   THEN PPG.Demos
+        END) AS value
+    FROM PlayerPlaysGame PPG
+    JOIN Player P 
+        ON P.PlayerID = PPG.PlayerID
+    LEFT JOIN PlayerPlaysForTeam PPT 
+        ON PPT.PlayerID = P.PlayerID AND PPT.EndDate IS NULL
+    LEFT JOIN Team T 
+        ON T.TeamID = PPT.TeamID
+    WHERE p_region = 'ALL' OR T.RegionName = p_region
+    GROUP BY P.PlayerID, P.Username, T.TeamName
+    ORDER BY value DESC, games ASC
+    LIMIT 20;
+END //
+
+CREATE PROCEDURE GetRatingLeaderboard(IN p_region VARCHAR(100))
+BEGIN
+    WITH PerGame AS (
+        SELECT PPG.PlayerID,
+               PPG.Score / NULLIF(SUM(PPG.Score) OVER (
+                   PARTITION BY PPG.TournamentID, PPG.MatchID, PPG.GameID, PPG.TeamID), 0) AS Share,
+               CASE WHEN (PPG.TeamID = SM.Team1ID AND G.Team1Score > G.Team2Score)
+                      OR (PPG.TeamID = SM.Team2ID AND G.Team2Score > G.Team1Score)
+                    THEN 1 ELSE 0 END AS Won
+        FROM PlayerPlaysGame PPG
+        JOIN Game G ON G.TournamentID = PPG.TournamentID AND G.MatchID = PPG.MatchID AND G.GameID = PPG.GameID
+        JOIN SeriesMatch SM ON SM.TournamentID = G.TournamentID AND SM.MatchID = G.MatchID
+    )
+    SELECT P.PlayerID AS player_id, P.Username AS username, T.TeamName AS team_name,
+           COUNT(*) AS games,
+           ROUND(100 * AVG(PG.Share) + 10 * AVG(PG.Won), 1) AS value
+    FROM PerGame PG
+    JOIN Player P ON P.PlayerID = PG.PlayerID
+    LEFT JOIN PlayerPlaysForTeam PPT ON PPT.PlayerID = P.PlayerID AND PPT.EndDate IS NULL
+    LEFT JOIN Team T ON T.TeamID = PPT.TeamID
+    WHERE p_region = 'ALL' OR T.RegionName = p_region
+    GROUP BY P.PlayerID, P.Username, T.TeamName
+    HAVING COUNT(*) >= 10
+    ORDER BY value DESC
+    LIMIT 20;
 END //
 DELIMITER ;

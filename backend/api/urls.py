@@ -12,4 +12,5 @@ urlpatterns = [
     path("regions/", views.regions),
     path("matches/recent/", views.recent_matches),
     path("teams/<int:team_id>/", views.team_by_id),
+    path("leaderboard/<str:stat>/<str:region>/", views.leaderboard),
 ]
