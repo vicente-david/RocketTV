@@ -41,6 +41,13 @@ DROP PROCEDURE IF EXISTS GetTournament;
 DROP PROCEDURE IF EXISTS GetTournamentStandings;
 DROP PROCEDURE IF EXISTS GetRegions;
 DROP PROCEDURE IF EXISTS GetTournamentMatches;
+DROP PROCEDURE IF EXISTS GetRecentMatches;
+DROP PROCEDURE IF EXISTS GetTeamRecord;
+DROP PROCEDURE IF EXISTS GetTeam;
+DROP PROCEDURE IF EXISTS GetTeamRoster;
+DROP PROCEDURE IF EXISTS GetTeamMatches;
+DROP PROCEDURE IF EXISTS GetLeaderboard;
+DROP PROCEDURE IF EXISTS GetRatingLeaderboard;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -205,5 +212,142 @@ BEGIN
     FROM MatchSummary
     WHERE TournamentID = p_tournament_id
     ORDER BY RoundNum, BracketSlot;
+END //
+
+CREATE PROCEDURE GetRecentMatches()
+BEGIN
+    SELECT
+        TournamentID AS tournament_id,
+        TournamentName AS tournament_name,
+        MatchID AS match_id,
+        Team1ID as team1_id,
+        Team1Name AS team1_name,
+        Team2ID as team2_id,
+        Team2Name AS team2_name,
+        Team1Score AS team1_score,
+        Team2Score AS team2_score,
+        BestOf AS best_of,
+        RoundNum AS round,
+        BracketSlot AS bracket_slot,
+        MatchDate AS date
+    FROM MatchSummary
+    ORDER BY MatchDate DESC
+    LIMIT 5;
+END //
+
+CREATE PROCEDURE GetTeamRecord(IN p_team_id INT)
+BEGIN
+    SELECT
+        COALESCE(SUM(CASE
+            WHEN Team1ID = p_team_id AND Team1Score > Team2Score THEN 1
+            WHEN Team2ID = p_team_id AND Team2Score > Team1Score THEN 1
+            ELSE 0 END), 0) AS match_wins,
+        COALESCE(SUM(CASE
+            WHEN Team1ID = p_team_id AND Team1Score < Team2Score THEN 1
+            WHEN Team2ID = p_team_id AND Team2Score < Team1Score THEN 1
+            ELSE 0 END), 0) AS match_losses
+    FROM SeriesMatch
+    WHERE Team1ID = p_team_id OR Team2ID = p_team_id;
+END //
+
+CREATE PROCEDURE GetTeam(IN p_team_id INT)
+BEGIN
+    SELECT
+        TeamID      AS team_id,
+        TeamName    AS team_name,
+        RegionName  AS region_name
+    FROM Team
+    WHERE TeamID = p_team_id;
+END //
+
+CREATE PROCEDURE GetTeamRoster(IN p_team_id INT)
+BEGIN
+    SELECT
+        P.PlayerID        AS player_id,
+        Username        AS username,
+        Name            AS name,
+        OriginCountry   AS origin_country,
+        Role            AS role,
+        StartDate       AS start_date,
+        EndDate         AS end_date
+    FROM PlayerPlaysForTeam PPT
+    JOIN Player P 
+        ON PPT.PlayerID = P.PlayerID
+    WHERE PPT.EndDate IS NULL AND PPT.TeamID = p_team_id;
+END //
+
+CREATE PROCEDURE GetTeamMatches(IN p_team_id INT)
+BEGIN
+    SELECT
+        TournamentID AS tournament_id,
+        TournamentName AS tournament_name,
+        MatchID AS match_id,
+        Team1ID as team1_id,
+        Team1Name AS team1_name,
+        Team2ID as team2_id,
+        Team2Name AS team2_name,
+        Team1Score AS team1_score,
+        Team2Score AS team2_score,
+        BestOf AS best_of,
+        RoundNum AS round,
+        BracketSlot AS bracket_slot,
+        MatchDate AS date
+    FROM MatchSummary
+    WHERE Team1ID = p_team_id OR Team2ID = p_team_id
+    ORDER BY MatchDate DESC;
+END //
+
+CREATE PROCEDURE GetLeaderboard(IN p_stat VARCHAR(20), IN p_region VARCHAR(100))
+BEGIN
+    SELECT 
+        P.PlayerID AS player_id,
+        P.Username AS username, 
+        T.TeamName AS team_name,
+        COUNT(*) AS games,
+        SUM(CASE p_stat
+            WHEN 'goals'   THEN PPG.Goals
+            WHEN 'assists' THEN PPG.Assists
+            WHEN 'saves'   THEN PPG.Saves
+            WHEN 'score'   THEN PPG.Score
+            WHEN 'demos'   THEN PPG.Demos
+        END) AS value
+    FROM PlayerPlaysGame PPG
+    JOIN Player P 
+        ON P.PlayerID = PPG.PlayerID
+    LEFT JOIN PlayerPlaysForTeam PPT 
+        ON PPT.PlayerID = P.PlayerID AND PPT.EndDate IS NULL
+    LEFT JOIN Team T 
+        ON T.TeamID = PPT.TeamID
+    WHERE p_region = 'ALL' OR T.RegionName = p_region
+    GROUP BY P.PlayerID, P.Username, T.TeamName
+    ORDER BY value DESC, games ASC
+    LIMIT 20;
+END //
+
+CREATE PROCEDURE GetRatingLeaderboard(IN p_region VARCHAR(100))
+BEGIN
+    WITH PerGame AS (
+        SELECT PPG.PlayerID,
+               PPG.Score / NULLIF(SUM(PPG.Score) OVER (
+                   PARTITION BY PPG.TournamentID, PPG.MatchID, PPG.GameID, PPG.TeamID), 0) AS Share,
+               CASE WHEN (PPG.TeamID = SM.Team1ID AND G.Team1Score > G.Team2Score)
+                      OR (PPG.TeamID = SM.Team2ID AND G.Team2Score > G.Team1Score)
+                    THEN 1 ELSE 0 END AS Won
+        FROM PlayerPlaysGame PPG
+        JOIN Game G ON G.TournamentID = PPG.TournamentID AND G.MatchID = PPG.MatchID AND G.GameID = PPG.GameID
+        JOIN SeriesMatch SM ON SM.TournamentID = G.TournamentID AND SM.MatchID = G.MatchID
+    )
+    SELECT P.PlayerID AS player_id, P.Username AS username, T.TeamName AS team_name,
+           COUNT(*) AS games,
+           ROUND(100 * AVG(PG.Share) + 10 * AVG(PG.Won), 1) AS value
+    FROM PerGame PG
+    JOIN Player P ON P.PlayerID = PG.PlayerID
+    LEFT JOIN PlayerPlaysForTeam PPT ON PPT.PlayerID = P.PlayerID AND PPT.EndDate IS NULL
+    LEFT JOIN Team T ON T.TeamID = PPT.TeamID
+    WHERE p_region = 'ALL' OR T.RegionName = p_region
+    GROUP BY P.PlayerID, P.Username, T.TeamName
+    HAVING COUNT(*) >= 10
+    ORDER BY value DESC
+    LIMIT 20;
 END //
 DELIMITER ;

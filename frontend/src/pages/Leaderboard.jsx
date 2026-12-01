@@ -4,10 +4,10 @@ import { api } from '../api.js'
 import { useData } from '../hooks.js'
 import { Chips, Loading, Table } from '../components/ui.jsx'
 
-const STATS = [['goals', 'Goals'], ['assists', 'Assists'], ['saves', 'Saves'], ['score', 'Score'], ['demos', 'Demos']]
+const STATS = [['rating', 'RocketTV Rating'], ['goals', 'Goals'], ['assists', 'Assists'], ['saves', 'Saves'], ['score', 'Score'], ['demos', 'Demos']]
 
 export default function Leaderboard() {
-  const [stat, setStat] = useState('goals')
+  const [stat, setStat] = useState('rating')
   const [region, setRegion] = useState('ALL')
   const regions = useData(() => api.regions(), [])
   const { data, loading } = useData(() => api.leaderboard(stat, region), [stat, region])
