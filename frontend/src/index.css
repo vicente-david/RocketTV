@@ -53,6 +53,15 @@ tr + tr td { border-top: 1px solid var(--line); }
 .form { display: grid; gap: 12px; max-width: 380px; margin: 1rem 0; }
 .banner { background: #2a2210; border: 1px solid #5c4a14; color: #f5d98a; border-radius: 8px; padding: 8px 12px; margin-bottom: 1rem; font-size: .8rem; }
 .banner code { margin-left: 6px; background: #3a2f12; padding: 1px 6px; border-radius: 4px; display: inline-block; }
+.bracket { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+.bracket-round { display: flex; flex-direction: column; }
+.bracket-round h3 { font-size: .85rem; color: #8b95bd; font-weight: 600; margin: 0 0 8px; }
+.bracket-matches { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 12px; }
+.bracket-match { display: grid; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.b-team { display: flex; justify-content: space-between; gap: 8px; color: var(--h); }
+.b-team b { font-weight: 800; }
+.b-team.win { color: var(--win); font-weight: 700; }
+.b-meta { font-size: .72rem; color: #8b95bd; }
 @media (max-width: 560px) {
   .pickers { grid-template-columns: 1fr; } .vs { display: none; }
   .top { flex-wrap: wrap; } .searchbox { order: 3; flex-basis: 100%; }

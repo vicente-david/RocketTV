@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { useData } from '../hooks.js'
 import { Loading, MatchRow, NotFound, Table } from '../components/ui.jsx'
+import Bracket from '../components/Bracket.jsx'
 
 export default function TournamentPage() {
   const { id } = useParams()
@@ -26,9 +27,11 @@ export default function TournamentPage() {
           ))}
         </tbody>
       </Table>
-      <h2>Matches</h2>
-      <div className="list">{matches.map((m) => <MatchRow key={m.match_id} m={m} />)}
-        {!matches.length && <p className="muted">No matches recorded yet.</p>}</div>
+      <h2>Bracket</h2>
+      {matches.some((m) => m.round != null)
+        ? <Bracket matches={matches} />
+        : <div className="list">{matches.map((m) => <MatchRow key={m.match_id} m={m} />)}
+            {!matches.length && <p className="muted">No matches recorded yet.</p>}</div>}
     </>
   )
 }
