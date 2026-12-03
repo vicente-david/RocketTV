@@ -12,12 +12,15 @@ import Leaderboard from './pages/Leaderboard.jsx'
 import Compare from './pages/Compare.jsx'
 import SearchPage from './pages/SearchPage.jsx'
 import Login from './pages/Login.jsx'
+import AccountIcon from './assets/accountIcon.svg'
+import SearchIcon from './assets/searchIcon.svg'
 
 function SearchBox() {
   const navigate = useNavigate()
   const [text, setText] = useState('')
   return (
     <form className="searchbox" role="search" onSubmit={(e) => { e.preventDefault(); if (text.trim()) navigate(`/search?q=${encodeURIComponent(text.trim())}`) }}>
+      <img src={SearchIcon}></img>
       <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search teams & players" aria-label="Search" />
     </form>
   )
@@ -36,7 +39,7 @@ export default function App() {
       <header className="top">
         <Link to="/" className="logo">Rocket<span>.tv</span></Link>
         <SearchBox />
-        <Link to="/login" className="login-link">Log in</Link>
+        <Link to="/login" className="login-link"> <img src={AccountIcon}></img>Log in</Link>
       </header>
       <nav className="tabs">
         {[['/', 'Home'], ['/tournaments', 'Tournaments'], ['/teams', 'Teams'], ['/leaderboard', 'Leaders'], ['/compare', 'Compare']].map(([to, label]) => (
