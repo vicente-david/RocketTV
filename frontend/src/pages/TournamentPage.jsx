@@ -18,9 +18,9 @@ export default function TournamentPage() {
       <Table>
         <thead><tr><th>#</th><th>Team</th><th>Seed</th><th>Points</th></tr></thead>
         <tbody>
-          {standings.map((s) => (
+          {standings.map((s, i) => (
             <tr key={s.team_id}>
-              <td>{s.placement ?? '–'}</td>
+              <td>{i+1 ?? '–'}</td>
               <td><Link to={`/teams/${s.team_id}`}>{s.team_name}</Link></td>
               <td>{s.seed}</td><td>{s.points}</td>
             </tr>
