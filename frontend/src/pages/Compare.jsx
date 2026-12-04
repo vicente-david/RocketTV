@@ -20,7 +20,7 @@ export default function Compare() {
   )
   return (
     <>
-      <h1>Head to head</h1>
+      <h1>Head to Head</h1>
       <div className="pickers">{pick(a, setA, 'Team A')}<span className="vs">vs</span>{pick(b, setB, 'Team B')}</div>
       {a && a === b && <p className="muted">Pick two different teams.</p>}
       {ready && (h2h.loading ? <Loading /> : h2h.data && <>
