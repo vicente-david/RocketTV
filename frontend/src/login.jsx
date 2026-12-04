@@ -37,7 +37,7 @@ export default function Login() {
       {role === 'viewer' && (
         <p className="muted">{register ? 'Have an account?' : 'New here?'}{' '}
           <button className="link" onClick={() => { setMode(register ? 'login' : 'register'); setError('') }}>{register ? 'Log in' : 'Create an account'}</button>
-          {' '}or just keep browsing as a guest.</p>
+          {' '}or continue as Guest.</p>
       )}
     </div>
   )
