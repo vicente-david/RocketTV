@@ -1,3 +1,9 @@
+import json
+from django.contrib.auth.hashers import make_password, check_password
+from django.db import IntegrityError
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
 from django.db import connection          # Django's link to MySQL (settings.py configures it)
 from django.http import JsonResponse      # turns Python data into a JSON response
 
@@ -115,3 +121,66 @@ def search(request):
         return JsonResponse({"results": []})
     result = call("SearchTeamsAndPlayers", [text])
     return JsonResponse({"results": result})
+
+def read_json(request):
+    try:
+        return json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return {}
+
+def current_user(request):
+    if "user_id" not in request.session:
+        return None
+    return {"user_id": request.session["user_id"],
+            "username": request.session["username"],
+            "role": request.session["role"]}
+
+def start_session(request, user_id, username, role):
+    request.session.cycle_key() # get a fresh session ID on every login
+    request.session["user_id"] = user_id
+    request.session["username"] = username
+    request.session["role"] = role
+
+@csrf_exempt
+@require_POST
+def login(request):
+    body = read_json(request)
+    role = body.get("role", "viewer")
+
+    if role not in ("viewer", "admin"):
+        return JsonResponse({"error": "Unknown role."}, status = 400) # 400 = bad role
+    
+    rows = call("GetUserForLogin", [role, body.get("username", "")])
+    if not rows or not check_password(body.get("password", ""), rows[0]["password_hash"]):
+        return JsonResponse({"error": "Wrong username or password."}, status = 401) # 401 = login failed
+    
+    start_session(request, rows[0]["user_id"], rows[0]["username"], role)
+    return JsonResponse({"user": current_user(request)})
+
+@csrf_exempt
+@require_POST
+def register(request):
+    body = read_json(request)
+    username = body.get("username", "").strip()
+    email = body.get("email", "").strip()
+    password = body.get("password", "")
+
+    if not username or len(username) > 25 or not email or len(password) < 8:
+        return JsonResponse({"error": "Enter a username (max 25 characters), an email, and a password of at least 8 characters."}, status = 400) # 400 = bad input
+    
+    try:
+        rows = call("RegisterViewer", [username, email, make_password(password)])
+    except IntegrityError:
+        return JsonResponse({"error": "That username or email is already taken."}, status = 409) # 409 = already taken
+    
+    start_session(request, rows[0]["user_id"], username, "viewer")
+    return JsonResponse({"user": current_user(request)}, status = 201)
+
+@csrf_exempt
+@require_POST
+def logout(request):
+    request.session.flush()
+    return JsonResponse({"user": None})
+
+def me(request):
+    return JsonResponse({"user": current_user(request)})

@@ -54,6 +54,8 @@ DROP PROCEDURE IF EXISTS GetMatchPlayerStats;
 DROP PROCEDURE IF EXISTS GetHeadToHead;
 DROP PROCEDURE IF EXISTS GetHeadToHeadRecord;
 DROP PROCEDURE IF EXISTS SearchTeamsAndPlayers;
+DROP PROCEDURE IF EXISTS GetUserForLogin;
+DROP PROCEDURE IF EXISTS RegisterViewer;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -460,5 +462,31 @@ BEGIN
     WHERE Username LIKE CONCAT('%', p_text, '%') OR Name LIKE CONCAT('%', p_text, '%')
     ORDER BY kind DESC, name
     LIMIT 20;
+END //
+
+CREATE PROCEDURE GetUserForLogin(IN p_role VARCHAR(10), IN p_username VARCHAR(25))
+BEGIN
+    IF p_role = 'admin' THEN
+        SELECT 
+            UserID AS user_id,
+            Username AS username,
+            Password AS password_hash
+        FROM Admin
+        WHERE Username = p_username;
+    ELSE
+        SELECT
+            UserID AS user_id,
+            Username AS username,
+            Password as password_hash
+        FROM Viewer
+        WHERE Username = p_username;
+    END IF;
+END // 
+
+CREATE PROCEDURE RegisterViewer(IN p_username VARCHAR(25), IN p_email VARCHAR(100), IN p_password_hash VARCHAR(255))
+BEGIN
+    INSERT INTO Viewer(Username, Email, Password)
+    VALUES (p_username, p_email, p_password_hash);
+    SELECT LAST_INSERT_ID() AS user_id; -- returns the AUTO_INCREMENT ID MySQL just assigned
 END //
 DELIMITER ;
