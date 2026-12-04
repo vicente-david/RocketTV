@@ -14,7 +14,10 @@ export default function Leaderboard() {
   return (
     <>
       <h1>Leaderboards</h1>
-      <Chips options={STATS} value={stat} onChange={setStat} />
+      <span className="chipsAlt">
+        <Chips options={STATS} value={stat} onChange={setStat} />
+      </span>
+      
       {regions.data && <Chips options={['ALL', ...regions.data.regions]} value={region} onChange={setRegion} />}
       {loading ? <Loading /> : (
         <Table>

@@ -13,7 +13,9 @@ export default function TeamPage() {
   const former = roster.filter((p) => p.end_date)
   return (
     <>
-      <h1>{team.team_name} <RegionBadge region={team.region_name} /></h1>
+      <span className="h1Alt">
+        <h1>{team.team_name} <RegionBadge region={team.region_name} /></h1>
+      </span>
       <StatGrid items={[['Series won', record.match_wins], ['Series lost', record.match_losses]]} />
       <h2>Current roster</h2>
       <div className="list">

@@ -8,7 +8,7 @@ export default function Login() {
   const [sent, setSent] = useState(false)
   const register = role === 'viewer' && mode === 'register'
   return (
-    <>
+    <div className='loginContainer'>
       <h1>{register ? 'Create account' : 'Log in'}</h1>
       <Chips options={[['viewer', 'Viewer'], ['admin', 'Admin']]} value={role} onChange={(r) => { setRole(r); setMode('login'); setSent(false) }} />
       <form className="form" onSubmit={(e) => { e.preventDefault(); setSent(true) }}>
@@ -23,6 +23,6 @@ export default function Login() {
           <button className="link" onClick={() => { setMode(register ? 'login' : 'register'); setSent(false) }}>{register ? 'Log in' : 'Create an account'}</button>
           {' '}or just keep browsing as a guest.</p>
       )}
-    </>
+    </div>
   )
 }
