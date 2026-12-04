@@ -20,4 +20,7 @@ urlpatterns = [
     path("auth/register/", views.register),
     path("auth/logout/", views.logout),
     path("auth/me/", views.me),
+    path("teams/<int:team_id>/follow/", views.follow_team),
+    path("teams/<int:team_id>/unfollow/", views.unfollow_team),
+    path("me/teams/", views.my_teams)
 ]

@@ -12,6 +12,8 @@ from decimal import Decimal
 def rows_as_dicts(cursor):
     # cursor.description describes each column of the result
     # col[0] is its name, which is the AS name from the procedures
+    if cursor.description is None: # procedure returned no result (insert/delete calls)
+        return []
     columns = [col[0] for col in cursor.description]
     results = []
     for row in cursor.fetchall():
@@ -184,3 +186,41 @@ def logout(request):
 
 def me(request):
     return JsonResponse({"user": current_user(request)})
+
+@csrf_exempt
+@require_POST
+def follow_team(request, team_id):
+    user = current_user(request)
+    if user is None:
+        return JsonResponse({"error": "Log in to follow teams."}, status = 401)
+    if user["role"] != "viewer":
+        return JsonResponse({"error": "Only viewers can follow teams."}, status = 403) # 403 = logged in, but role can't do this
+    if not call("GetTeam", [team_id]):
+        return JsonResponse({"error": "Team not found."}, status = 404)
+    try:
+        call("FollowTeam", [user["user_id"], team_id])
+    except IntegrityError:
+        return JsonResponse({"error": "Already following this team."}, status = 409)
+    return JsonResponse({"following": True}, status = 201)
+
+@csrf_exempt
+@require_POST
+def unfollow_team(request, team_id):
+    user = current_user(request)
+    if user is None:
+            return JsonResponse({"error": "Log in to unfollow teams."}, status = 401)
+    if user["role"] != "viewer":
+        return JsonResponse({"error": "Only viewers can unfollow teams."}, status = 403) # 403 = logged in, but role can't do this
+    if not call("GetTeam", [team_id]):
+        return JsonResponse({"error": "Team not found."}, status = 404)
+    
+    call("UnfollowTeam", [user["user_id"], team_id])
+    return JsonResponse({"following": False}, status = 200)
+
+def my_teams(request):
+    user = current_user(request)
+    if user is None:
+        return JsonResponse({"error": "Log in to follow teams."}, status = 401)
+    if user["role"] != "viewer":
+        return JsonResponse({"error": "Only viewers can follow teams."}, status = 403) # 403 = logged in, but role can't do this
+    return JsonResponse({"teams": call("GetViewerTeams", [user["user_id"]])})

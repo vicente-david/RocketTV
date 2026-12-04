@@ -56,6 +56,9 @@ DROP PROCEDURE IF EXISTS GetHeadToHeadRecord;
 DROP PROCEDURE IF EXISTS SearchTeamsAndPlayers;
 DROP PROCEDURE IF EXISTS GetUserForLogin;
 DROP PROCEDURE IF EXISTS RegisterViewer;
+DROP PROCEDURE IF EXISTS FollowTeam;
+DROP PROCEDURE IF EXISTS UnfollowTeam;
+DROP PROCEDURE IF EXISTS GetViewerTeams;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -489,4 +492,27 @@ BEGIN
     VALUES (p_username, p_email, p_password_hash);
     SELECT LAST_INSERT_ID() AS user_id; -- returns the AUTO_INCREMENT ID MySQL just assigned
 END //
+
+CREATE PROCEDURE FollowTeam(IN p_user_id INT, IN p_team_id INT)
+BEGIN
+    INSERT INTO ViewerFollowsTeam(UserID, TeamID)
+    VALUES (p_user_id, p_team_id);
+END //
+
+CREATE PROCEDURE UnfollowTeam(IN p_user_id INT, IN p_team_id INT)
+BEGIN
+    DELETE FROM ViewerFollowsTeam
+    WHERE UserID = p_user_id AND TeamID = p_team_id;
+END //
+
+CREATE PROCEDURE GetViewerTeams(IN p_user_id INT)
+BEGIN
+    SELECT 
+        VFT.TeamID AS team_id,
+        T.TeamName AS team_name,
+        T.RegionName AS region_name
+    FROM ViewerFollowsTeam VFT
+    JOIN Team T ON VFT.TeamID = T.TeamID
+    WHERE VFT.UserID = p_user_id;
+END // 
 DELIMITER ;
