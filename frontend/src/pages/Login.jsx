@@ -35,9 +35,9 @@ export default function Login() {
         {error && <p role="alert" style={{ color: '#ff6b6b' }}>{error}</p>}
       </form>
       {role === 'viewer' && (
-        <p className="muted">{register ? 'I have an account' : 'New user'}{' '}
-          <button className="link" onClick={() => { setMode(register ? 'login' : 'register'); setError('') }}>{register ? 'Log in' : 'Create an account'}</button>
-          {' '}or continue as Guest.</p>
+        <p className="muted">{register ? 'Already have an account?' : "Don't have an account?"}{' '}
+          <button className="link" onClick={() => { setMode(register ? 'login' : 'register'); setError('') }}>{register ? 'Log in' : 'Sign Up'}</button>
+          </p>
       )}
     </div>
   )
