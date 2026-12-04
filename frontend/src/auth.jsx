@@ -10,3 +10,15 @@ async function post(path, body) {
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
   return data
 }
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null)
+
+  const login = async (role, username, password) => setUser((await post('/api/auth/login/', { role, username, password })).user)
+  const register = async (username, email, password) => setUser((await post('/api/auth/register/', { username, email, password })).user)
+  const logout = async () => { try { await post('/api/auth/logout/') } finally { setUser(null) } }
+  const follow = async (id) => { await post(`/api/teams/${id}/follow/`); await loadTeams() }
+  const unfollow = async (id) => { await post(`/api/teams/${id}/unfollow/`); await loadTeams() }
+
+  return <AuthCtx.Provider value={{ user, ready, teams, login, register, logout, follow, unfollow }}>{children}</AuthCtx.Provider>
+}
