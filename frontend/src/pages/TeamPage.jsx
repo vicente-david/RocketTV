@@ -1,13 +1,17 @@
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { useData } from '../hooks.js'
+import { useAuth } from '../auth.jsx'
 import { Loading, MatchRow, NotFound, RegionBadge, StatGrid } from '../components/ui.jsx'
 
 export default function TeamPage() {
   const { id } = useParams()
+  const { user, teams, follow, unfollow } = useAuth()
   const { data, loading } = useData(() => api.team(id), [id])
   if (loading) return <Loading />
   if (!data) return <NotFound what="team" />
+  const following = teams.some((t) => t.team_id === +id)
+  const toggle = () => (following ? unfollow(+id) : follow(+id)).catch((e) => alert(e.message))
   const { team, record, roster, matches } = data
   const current = roster.filter((p) => !p.end_date)
   const former = roster.filter((p) => p.end_date)
@@ -16,6 +20,8 @@ export default function TeamPage() {
       <span className="h1Alt">
         <h1>{team.team_name} <RegionBadge region={team.region_name} /></h1>
       </span>
+      {user?.role === 'viewer' && <button className={following ? 'btn ghost' : 'btn'} onClick={toggle}>{following ? 'Unfollow' : 'Follow'}</button>}
+      {!user && <p className="muted"><Link to="/login">Log in</Link> to follow this team.</p>}
       <StatGrid items={[['Series won', record.match_wins], ['Series lost', record.match_losses]]} />
       <h2>Current roster</h2>
       <div className="list">

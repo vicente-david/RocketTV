@@ -11,7 +11,7 @@ import PlayerPage from './pages/PlayerPage.jsx'
 import Leaderboard from './pages/Leaderboard.jsx'
 import Compare from './pages/Compare.jsx'
 import SearchPage from './pages/SearchPage.jsx'
-import Login from './pages/login.jsx'
+import Login from './pages/Login.jsx'
 import AccountIcon from './assets/accountIcon.svg'
 import SearchIcon from './assets/searchIcon.svg'
 
