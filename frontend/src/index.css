@@ -22,6 +22,7 @@ main { max-width: 900px; margin: 0 auto; padding: 1rem 16px 4rem; }
 .login-link { white-space: nowrap; color: var(--text); display: flex; align-items: center; flex-direction: column; font-size: 0.9rem; transition: transform 0.1s ease-in;} 
 .login-link:hover{filter: brightness(1.15); transform: scale(1.05);}
 .login-link img{ height: 40px;}
+.top { min-height: 112px; } .login-link { min-height: 84px; min-width: 100px; justify-content: center; }
 .tabs { display: flex; justify-content: space-around; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--line); padding: 0 8px; }
 .tabs a { padding: 12px 14px; color: var(--text); white-space: nowrap; border-bottom: 3px solid transparent; min-width: 6.25rem; text-align: center;}
 .tabs a.active { color: var(--h); border-bottom-color: var(--accent2); } .tabs a:hover { text-decoration: none; color: var(--h); background-color: var(--panelHover); }
