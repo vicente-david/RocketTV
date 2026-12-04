@@ -1,3 +1,9 @@
+import json
+from django.contrib.auth.hashers import make_password, check_password
+from django.db import IntegrityError
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
 from django.db import connection          # Django's link to MySQL (settings.py configures it)
 from django.http import JsonResponse      # turns Python data into a JSON response
 
@@ -6,6 +12,8 @@ from decimal import Decimal
 def rows_as_dicts(cursor):
     # cursor.description describes each column of the result
     # col[0] is its name, which is the AS name from the procedures
+    if cursor.description is None: # procedure returned no result (insert/delete calls)
+        return []
     columns = [col[0] for col in cursor.description]
     results = []
     for row in cursor.fetchall():
@@ -83,3 +91,136 @@ def leaderboard(request, stat, region):
     else:
         rows = call("GetLeaderboard", [stat, region])
     return JsonResponse({"rows": rows})
+
+def match(request, tournament_id, match_id):
+    info = call("GetMatch", [tournament_id, match_id])
+    if not info:
+        return JsonResponse({"error": "Match not found."}, status = 404)
+    return JsonResponse({
+        "match": info[0],
+        "games": call("GetMatchGames", [tournament_id, match_id]),
+        "player_stats": call("GetMatchPlayerStats", [tournament_id, match_id]),
+    })
+
+def head_to_head(request, team_a_id, team_b_id):
+    team_a_info = call("GetTeam", [team_a_id])
+    team_b_info = call("GetTeam", [team_b_id])
+    if not team_a_info or not team_b_info:
+        return JsonResponse({"error": "Team not found."}, status = 404)
+
+    record = call("GetHeadToHeadRecord", [team_a_id, team_b_id])[0]
+    return JsonResponse({
+        "team_a": team_a_info[0],
+        "team_b": team_b_info[0],
+        "a_wins": record["a_wins"],
+        "b_wins": record["b_wins"],
+        "matches": call("GetHeadToHead", [team_a_id, team_b_id]),
+    })
+
+def search(request):
+    text = request.GET.get("q", "").strip()
+    if not text:
+        return JsonResponse({"results": []})
+    result = call("SearchTeamsAndPlayers", [text])
+    return JsonResponse({"results": result})
+
+def read_json(request):
+    try:
+        return json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return {}
+
+def current_user(request):
+    if "user_id" not in request.session:
+        return None
+    return {"user_id": request.session["user_id"],
+            "username": request.session["username"],
+            "role": request.session["role"]}
+
+def start_session(request, user_id, username, role):
+    request.session.cycle_key() # get a fresh session ID on every login
+    request.session["user_id"] = user_id
+    request.session["username"] = username
+    request.session["role"] = role
+
+@csrf_exempt
+@require_POST
+def login(request):
+    body = read_json(request)
+    role = body.get("role", "viewer")
+
+    if role not in ("viewer", "admin"):
+        return JsonResponse({"error": "Unknown role."}, status = 400) # 400 = bad role
+    
+    rows = call("GetUserForLogin", [role, body.get("username", "")])
+    if not rows or not check_password(body.get("password", ""), rows[0]["password_hash"]):
+        return JsonResponse({"error": "Wrong username or password."}, status = 401) # 401 = login failed
+    
+    start_session(request, rows[0]["user_id"], rows[0]["username"], role)
+    return JsonResponse({"user": current_user(request)})
+
+@csrf_exempt
+@require_POST
+def register(request):
+    body = read_json(request)
+    username = body.get("username", "").strip()
+    email = body.get("email", "").strip()
+    password = body.get("password", "")
+
+    if not username or len(username) > 25 or not email or len(password) < 8:
+        return JsonResponse({"error": "Enter a username (max 25 characters), an email, and a password of at least 8 characters."}, status = 400) # 400 = bad input
+    
+    try:
+        rows = call("RegisterViewer", [username, email, make_password(password)])
+    except IntegrityError:
+        return JsonResponse({"error": "That username or email is already taken."}, status = 409) # 409 = already taken
+    
+    start_session(request, rows[0]["user_id"], username, "viewer")
+    return JsonResponse({"user": current_user(request)}, status = 201)
+
+@csrf_exempt
+@require_POST
+def logout(request):
+    request.session.flush()
+    return JsonResponse({"user": None})
+
+def me(request):
+    return JsonResponse({"user": current_user(request)})
+
+@csrf_exempt
+@require_POST
+def follow_team(request, team_id):
+    user = current_user(request)
+    if user is None:
+        return JsonResponse({"error": "Log in to follow teams."}, status = 401)
+    if user["role"] != "viewer":
+        return JsonResponse({"error": "Only viewers can follow teams."}, status = 403) # 403 = logged in, but role can't do this
+    if not call("GetTeam", [team_id]):
+        return JsonResponse({"error": "Team not found."}, status = 404)
+    try:
+        call("FollowTeam", [user["user_id"], team_id])
+    except IntegrityError:
+        return JsonResponse({"error": "Already following this team."}, status = 409)
+    return JsonResponse({"following": True}, status = 201)
+
+@csrf_exempt
+@require_POST
+def unfollow_team(request, team_id):
+    user = current_user(request)
+    if user is None:
+            return JsonResponse({"error": "Log in to unfollow teams."}, status = 401)
+    if user["role"] != "viewer":
+        return JsonResponse({"error": "Only viewers can unfollow teams."}, status = 403) # 403 = logged in, but role can't do this
+    if not call("GetTeam", [team_id]):
+        return JsonResponse({"error": "Team not found."}, status = 404)
+    
+    call("UnfollowTeam", [user["user_id"], team_id])
+    return JsonResponse({"following": False}, status = 200)
+
+def my_teams(request):
+    user = current_user(request)
+    if user is None:
+        return JsonResponse({"error": "Log in to follow teams."}, status = 401)
+    if user["role"] != "viewer":
+        return JsonResponse({"error": "Only viewers can follow teams."}, status = 403) # 403 = logged in, but role can't do this
+    return JsonResponse({"teams": call("GetViewerTeams", [user["user_id"]])})

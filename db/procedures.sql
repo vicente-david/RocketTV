@@ -48,6 +48,17 @@ DROP PROCEDURE IF EXISTS GetTeamRoster;
 DROP PROCEDURE IF EXISTS GetTeamMatches;
 DROP PROCEDURE IF EXISTS GetLeaderboard;
 DROP PROCEDURE IF EXISTS GetRatingLeaderboard;
+DROP PROCEDURE IF EXISTS GetMatch;
+DROP PROCEDURE IF EXISTS GetMatchGames;
+DROP PROCEDURE IF EXISTS GetMatchPlayerStats;
+DROP PROCEDURE IF EXISTS GetHeadToHead;
+DROP PROCEDURE IF EXISTS GetHeadToHeadRecord;
+DROP PROCEDURE IF EXISTS SearchTeamsAndPlayers;
+DROP PROCEDURE IF EXISTS GetUserForLogin;
+DROP PROCEDURE IF EXISTS RegisterViewer;
+DROP PROCEDURE IF EXISTS FollowTeam;
+DROP PROCEDURE IF EXISTS UnfollowTeam;
+DROP PROCEDURE IF EXISTS GetViewerTeams;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -350,4 +361,158 @@ BEGIN
     ORDER BY value DESC
     LIMIT 20;
 END //
+
+CREATE PROCEDURE GetMatch(IN p_tournament_id INT, IN p_match_id INT)
+BEGIN
+    SELECT 
+        TournamentID AS tournament_id,
+        TournamentName AS tournament_name,
+        MatchID AS match_id,
+        Team1ID AS team1_id,
+        Team1Name AS team1_name, 
+        Team2ID AS team2_id, 
+        Team2Name AS team2_name,
+        Team1Score AS team1_score, 
+        Team2Score AS team2_score, 
+        BestOf AS best_of,
+        RoundNum AS round, 
+        BracketSlot AS bracket_slot, 
+        MatchDate AS date
+    FROM MatchSummary
+    WHERE TournamentID = p_tournament_id AND MatchID = p_match_id;
+END //
+
+CREATE PROCEDURE GetMatchGames(IN p_tournament_id INT, IN p_match_id INT)
+BEGIN
+    SELECT 
+        GameID AS game_id, 
+        Date AS date, 
+        Team1Score AS team1_score, 
+        Team2Score AS team2_score
+    FROM Game
+    WHERE TournamentID = p_tournament_id AND MatchID = p_match_id
+    ORDER BY GameID;
+END //
+
+CREATE PROCEDURE GetMatchPlayerStats(IN p_tournament_id INT, IN p_match_id INT)
+BEGIN
+    SELECT 
+        P.PlayerID AS player_id, 
+        P.Username AS username,
+        T.TeamID AS team_id, 
+        T.TeamName AS team_name,
+        COUNT(*) AS games,
+        SUM(PPG.Goals) AS goals, SUM(PPG.Assists) AS assists, SUM(PPG.Saves) AS saves,
+        SUM(PPG.Shots) AS shots, SUM(PPG.Demos) AS demos, SUM(PPG.Score) AS score,
+        SUM(PPG.OTGoals) AS ot_goals
+    FROM PlayerPlaysGame PPG
+    JOIN Player P ON P.PlayerID = PPG.PlayerID
+    JOIN Team T ON T.TeamID = PPG.TeamID
+    WHERE PPG.TournamentID = p_tournament_id AND PPG.MatchID = p_match_id
+    GROUP BY P.PlayerID, P.Username, T.TeamID, T.TeamName
+    ORDER BY T.TeamID, score DESC;
+END //
+
+CREATE PROCEDURE GetHeadToHead(IN p_team_a INT, IN p_team_b INT)
+BEGIN
+    SELECT 
+        TournamentID AS tournament_id,
+        TournamentName AS tournament_name,
+        MatchID AS match_id,
+        Team1ID AS team1_id, 
+        Team1Name AS team1_name, 
+        Team2ID AS team2_id, 
+        Team2Name AS team2_name,
+        Team1Score AS team1_score,
+        Team2Score AS team2_score, 
+        BestOf AS best_of,
+        RoundNum AS round, 
+        BracketSlot AS bracket_slot, 
+        MatchDate AS date
+    FROM MatchSummary
+    WHERE (Team1ID = p_team_a AND Team2ID = p_team_b)
+       OR (Team1ID = p_team_b AND Team2ID = p_team_a)
+    ORDER BY MatchDate DESC;
+END //
+
+CREATE PROCEDURE GetHeadToHeadRecord(IN p_team_a INT, IN p_team_b INT)
+BEGIN
+    SELECT
+        COALESCE(SUM(CASE WHEN (Team1ID = p_team_a AND Team1Score > Team2Score)
+                            OR (Team2ID = p_team_a AND Team2Score > Team1Score) THEN 1 ELSE 0 END), 0) AS a_wins,
+        COALESCE(SUM(CASE WHEN (Team1ID = p_team_b AND Team1Score > Team2Score)
+                            OR (Team2ID = p_team_b AND Team2Score > Team1Score) THEN 1 ELSE 0 END), 0) AS b_wins
+    FROM SeriesMatch
+    WHERE (Team1ID = p_team_a AND Team2ID = p_team_b) OR (Team1ID = p_team_b AND Team2ID = p_team_a);
+END //
+
+CREATE PROCEDURE SearchTeamsAndPlayers(IN p_text VARCHAR(100))
+BEGIN
+    SELECT 
+        'Team' AS kind, 
+        TeamID AS id, 
+        TeamName AS name, 
+        RegionName AS detail
+    FROM Team
+    WHERE TeamName LIKE CONCAT('%', p_text, '%')
+    UNION ALL
+    SELECT 
+        'Player', 
+        PlayerID, 
+        Username, 
+        COALESCE(OriginCountry, '')
+    FROM Player
+    WHERE Username LIKE CONCAT('%', p_text, '%') OR Name LIKE CONCAT('%', p_text, '%')
+    ORDER BY kind DESC, name
+    LIMIT 20;
+END //
+
+CREATE PROCEDURE GetUserForLogin(IN p_role VARCHAR(10), IN p_username VARCHAR(25))
+BEGIN
+    IF p_role = 'admin' THEN
+        SELECT 
+            UserID AS user_id,
+            Username AS username,
+            Password AS password_hash
+        FROM Admin
+        WHERE Username = p_username;
+    ELSE
+        SELECT
+            UserID AS user_id,
+            Username AS username,
+            Password as password_hash
+        FROM Viewer
+        WHERE Username = p_username;
+    END IF;
+END // 
+
+CREATE PROCEDURE RegisterViewer(IN p_username VARCHAR(25), IN p_email VARCHAR(100), IN p_password_hash VARCHAR(255))
+BEGIN
+    INSERT INTO Viewer(Username, Email, Password)
+    VALUES (p_username, p_email, p_password_hash);
+    SELECT LAST_INSERT_ID() AS user_id; -- returns the AUTO_INCREMENT ID MySQL just assigned
+END //
+
+CREATE PROCEDURE FollowTeam(IN p_user_id INT, IN p_team_id INT)
+BEGIN
+    INSERT INTO ViewerFollowsTeam(UserID, TeamID)
+    VALUES (p_user_id, p_team_id);
+END //
+
+CREATE PROCEDURE UnfollowTeam(IN p_user_id INT, IN p_team_id INT)
+BEGIN
+    DELETE FROM ViewerFollowsTeam
+    WHERE UserID = p_user_id AND TeamID = p_team_id;
+END //
+
+CREATE PROCEDURE GetViewerTeams(IN p_user_id INT)
+BEGIN
+    SELECT 
+        VFT.TeamID AS team_id,
+        T.TeamName AS team_name,
+        T.RegionName AS region_name
+    FROM ViewerFollowsTeam VFT
+    JOIN Team T ON VFT.TeamID = T.TeamID
+    WHERE VFT.UserID = p_user_id;
+END // 
 DELIMITER ;
