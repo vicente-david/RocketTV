@@ -83,3 +83,35 @@ def leaderboard(request, stat, region):
     else:
         rows = call("GetLeaderboard", [stat, region])
     return JsonResponse({"rows": rows})
+
+def match(request, tournament_id, match_id):
+    info = call("GetMatch", [tournament_id, match_id])
+    if not info:
+        return JsonResponse({"error": "Match not found."}, status = 404)
+    return JsonResponse({
+        "match": info[0],
+        "games": call("GetMatchGames", [tournament_id, match_id]),
+        "player_stats": call("GetMatchPlayerStats", [tournament_id, match_id]),
+    })
+
+def head_to_head(request, team_a_id, team_b_id):
+    team_a_info = call("GetTeam", [team_a_id])
+    team_b_info = call("GetTeam", [team_b_id])
+    if not team_a_info or not team_b_info:
+        return JsonResponse({"error": "Team not found."}, status = 404)
+
+    record = call("GetHeadToHeadRecord", [team_a_id, team_b_id])[0]
+    return JsonResponse({
+        "team_a": team_a_info[0],
+        "team_b": team_b_info[0],
+        "a_wins": record["a_wins"],
+        "b_wins": record["b_wins"],
+        "matches": call("GetHeadToHead", [team_a_id, team_b_id]),
+    })
+
+def search(request):
+    text = request.GET.get("q", "").strip()
+    if not text:
+        return JsonResponse({"results": []})
+    result = call("SearchTeamsAndPlayers", [text])
+    return JsonResponse({"results": result})

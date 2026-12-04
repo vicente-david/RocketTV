@@ -48,6 +48,12 @@ DROP PROCEDURE IF EXISTS GetTeamRoster;
 DROP PROCEDURE IF EXISTS GetTeamMatches;
 DROP PROCEDURE IF EXISTS GetLeaderboard;
 DROP PROCEDURE IF EXISTS GetRatingLeaderboard;
+DROP PROCEDURE IF EXISTS GetMatch;
+DROP PROCEDURE IF EXISTS GetMatchGames;
+DROP PROCEDURE IF EXISTS GetMatchPlayerStats;
+DROP PROCEDURE IF EXISTS GetHeadToHead;
+DROP PROCEDURE IF EXISTS GetHeadToHeadRecord;
+DROP PROCEDURE IF EXISTS SearchTeamsAndPlayers;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -348,6 +354,111 @@ BEGIN
     GROUP BY P.PlayerID, P.Username, T.TeamName
     HAVING COUNT(*) >= 10
     ORDER BY value DESC
+    LIMIT 20;
+END //
+
+CREATE PROCEDURE GetMatch(IN p_tournament_id INT, IN p_match_id INT)
+BEGIN
+    SELECT 
+        TournamentID AS tournament_id,
+        TournamentName AS tournament_name,
+        MatchID AS match_id,
+        Team1ID AS team1_id,
+        Team1Name AS team1_name, 
+        Team2ID AS team2_id, 
+        Team2Name AS team2_name,
+        Team1Score AS team1_score, 
+        Team2Score AS team2_score, 
+        BestOf AS best_of,
+        RoundNum AS round, 
+        BracketSlot AS bracket_slot, 
+        MatchDate AS date
+    FROM MatchSummary
+    WHERE TournamentID = p_tournament_id AND MatchID = p_match_id;
+END //
+
+CREATE PROCEDURE GetMatchGames(IN p_tournament_id INT, IN p_match_id INT)
+BEGIN
+    SELECT 
+        GameID AS game_id, 
+        Date AS date, 
+        Team1Score AS team1_score, 
+        Team2Score AS team2_score
+    FROM Game
+    WHERE TournamentID = p_tournament_id AND MatchID = p_match_id
+    ORDER BY GameID;
+END //
+
+CREATE PROCEDURE GetMatchPlayerStats(IN p_tournament_id INT, IN p_match_id INT)
+BEGIN
+    SELECT 
+        P.PlayerID AS player_id, 
+        P.Username AS username,
+        T.TeamID AS team_id, 
+        T.TeamName AS team_name,
+        COUNT(*) AS games,
+        SUM(PPG.Goals) AS goals, SUM(PPG.Assists) AS assists, SUM(PPG.Saves) AS saves,
+        SUM(PPG.Shots) AS shots, SUM(PPG.Demos) AS demos, SUM(PPG.Score) AS score,
+        SUM(PPG.OTGoals) AS ot_goals
+    FROM PlayerPlaysGame PPG
+    JOIN Player P ON P.PlayerID = PPG.PlayerID
+    JOIN Team T ON T.TeamID = PPG.TeamID
+    WHERE PPG.TournamentID = p_tournament_id AND PPG.MatchID = p_match_id
+    GROUP BY P.PlayerID, P.Username, T.TeamID, T.TeamName
+    ORDER BY T.TeamID, score DESC;
+END //
+
+CREATE PROCEDURE GetHeadToHead(IN p_team_a INT, IN p_team_b INT)
+BEGIN
+    SELECT 
+        TournamentID AS tournament_id,
+        TournamentName AS tournament_name,
+        MatchID AS match_id,
+        Team1ID AS team1_id, 
+        Team1Name AS team1_name, 
+        Team2ID AS team2_id, 
+        Team2Name AS team2_name,
+        Team1Score AS team1_score,
+        Team2Score AS team2_score, 
+        BestOf AS best_of,
+        RoundNum AS round, 
+        BracketSlot AS bracket_slot, 
+        MatchDate AS date
+    FROM MatchSummary
+    WHERE (Team1ID = p_team_a AND Team2ID = p_team_b)
+       OR (Team1ID = p_team_b AND Team2ID = p_team_a)
+    ORDER BY MatchDate DESC;
+END //
+
+CREATE PROCEDURE GetHeadToHeadRecord(IN p_team_a INT, IN p_team_b INT)
+BEGIN
+    SELECT
+        COALESCE(SUM(CASE WHEN (Team1ID = p_team_a AND Team1Score > Team2Score)
+                            OR (Team2ID = p_team_a AND Team2Score > Team1Score) THEN 1 ELSE 0 END), 0) AS a_wins,
+        COALESCE(SUM(CASE WHEN (Team1ID = p_team_b AND Team1Score > Team2Score)
+                            OR (Team2ID = p_team_b AND Team2Score > Team1Score) THEN 1 ELSE 0 END), 0) AS b_wins
+    FROM SeriesMatch
+    WHERE (Team1ID = p_team_a AND Team2ID = p_team_b) OR (Team1ID = p_team_b AND Team2ID = p_team_a);
+END //
+
+CREATE PROCEDURE SearchTeamsAndPlayers(IN p_text VARCHAR(100))
+BEGIN
+    SELECT 
+        'Team' AS kind, 
+        TeamID AS id, 
+        TeamName AS name, 
+        RegionName AS detail
+    FROM Team
+    WHERE TeamName LIKE CONCAT('%', p_text, '%')
+    UNION ALL
+    SELECT 
+        'Player', 
+        PlayerID, 
+        Username, 
+        COALESCE(OriginCountry, '')
+    FROM Player
+    WHERE Username LIKE CONCAT('%', p_text, '%') OR Name LIKE CONCAT('%', p_text, '%')
+    ORDER BY kind DESC, name
     LIMIT 20;
 END //
 DELIMITER ;
