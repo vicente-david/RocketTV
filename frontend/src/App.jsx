@@ -12,6 +12,9 @@ import Leaderboard from './pages/Leaderboard.jsx'
 import Compare from './pages/Compare.jsx'
 import SearchPage from './pages/SearchPage.jsx'
 import Login from './pages/Login.jsx'
+import Account from './pages/Account.jsx'
+import Admin from './pages/Admin.jsx'
+import { AuthProvider, useAuth } from './auth.jsx'
 import AccountIcon from './assets/accountIcon.svg'
 import SearchIcon from './assets/searchIcon.svg'
 
@@ -33,13 +36,28 @@ function MockBanner() {
   return <div className="banner">Showing sample data for endpoints not built yet: {paths.map((p) => <code key={p}>{p}</code>)}</div>
 }
 
+function UserMenu() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  if (!user) return <Link to="/login" className="login-link"> <img src={AccountIcon}></img>Log in</Link>
+  return (
+    <div className="login-link">
+      <Link to={user.role === 'admin' ? '/admin' : '/account'} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', color: 'inherit' }}>
+        <img src={AccountIcon}></img>{user.username}{user.role === 'admin' ? ' (Admin)' : ''}
+      </Link>
+      <button className="link" onClick={async () => { await logout(); navigate('/') }}>Log out</button>
+    </div>
+  )
+}
+
 export default function App() {
   return (
+    <AuthProvider>
     <BrowserRouter>
       <header className="top">
         <Link to="/" className="logo">Rocket<span>.tv</span></Link>
         <SearchBox />
-        <Link to="/login" className="login-link"> <img src={AccountIcon}></img>Log in</Link>
+        <UserMenu />
       </header>
       <nav className="tabs">
         {[['/', 'Home'], ['/tournaments', 'Tournaments'], ['/teams', 'Teams'], ['/leaderboard', 'Leaders'], ['/compare', 'Compare']].map(([to, label]) => (
@@ -60,9 +78,12 @@ export default function App() {
           <Route path="/compare" element={<Compare />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/account" element={<Account />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<p className="muted">Page not found.</p>} />
         </Routes>
       </main>
     </BrowserRouter>
+    </AuthProvider>
   )
 }
