@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Chips } from '../components/ui.jsx'
+import { useAuth } from '../auth.jsx'
 
 //submitting does nothing since the auth endpoints doesn't exist
 export default function Login() {
