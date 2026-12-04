@@ -13,6 +13,21 @@ async function post(path, body) {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  const [ready, setReady] = useState(false)
+  const [teams, setTeams] = useState([])
+
+  const loadTeams = useCallback(async () => {
+    try {
+      const res = await fetch('/api/me/teams/', { credentials: 'same-origin' })
+      setTeams(res.ok ? (await res.json()).teams || [] : [])
+    } catch { setTeams([]) }
+  }, [])
+
+  useEffect(() => {
+    fetch('/api/auth/me/', { credentials: 'same-origin' })
+      .then((r) => r.json()).then((d) => setUser(d.user || null)).catch(() => {}).finally(() => setReady(true))
+  }, [])
+  useEffect(() => { if (user?.role === 'viewer') loadTeams(); else setTeams([]) }, [user, loadTeams])
 
   const login = async (role, username, password) => setUser((await post('/api/auth/login/', { role, username, password })).user)
   const register = async (username, email, password) => setUser((await post('/api/auth/register/', { username, email, password })).user)
