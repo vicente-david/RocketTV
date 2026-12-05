@@ -1,4 +1,4 @@
-# Setup and Info (not a README, we'll simplify that one)
+# Setup and Info
 
 
 | Part     | Tech                    | Where                          |
