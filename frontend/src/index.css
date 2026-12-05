@@ -86,3 +86,4 @@ tr + tr td { border-top: 1px solid var(--line); }
   .top { flex-wrap: wrap; } .searchbox { order: 3; flex-basis: 100%; }
   .login-link { margin-left: auto; }
 }
+.pickers .field select { height: 44px !important; min-height: 44px !important; padding: 0 16px !important; cursor: pointer; }
