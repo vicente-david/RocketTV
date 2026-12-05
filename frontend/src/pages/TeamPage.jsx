@@ -20,7 +20,7 @@ export default function TeamPage() {
   return (
     <>
       <span className="h1Alt">
-        <h1>{user?.role === 'viewer' && <button type="button" className="star" onClick={toggleFav} title={favourite ? 'Remove favourite' : 'Set as favourite'} aria-label={favourite ? 'Remove favourite' : 'Set as favourite'} aria-pressed={favourite}><svg viewBox="0 0 24 24" width="30" height="30" fill={favourite ? '#facc15' : 'none'} stroke={favourite ? '#facc15' : 'currentColor'} strokeWidth="1" strokeLinejoin="round"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" /></svg></button>}{team.team_name} <RegionBadge region={team.region_name} /></h1>
+        <h1>{user?.role === 'viewer' && <button type="button" className="star" onClick={toggleFav} title={favourite ? 'Remove favourite' : 'Set as favourite'} aria-label={favourite ? 'Remove favourite' : 'Set as favourite'} aria-pressed={favourite}><svg viewBox="0 0 24 24" width="30" height="30" fill={favourite ? '#facc15' : 'none'} stroke={favourite ? '#facc15' : 'currentColor'} strokeWidth="2" strokeLinejoin="round"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" /></svg></button>}{team.team_name} <RegionBadge region={team.region_name} /></h1>
       </span>
       {user?.role === 'viewer' && <div style={{ height: 48, marginBottom: 16 }}><button className={following ? 'btn ghost' : 'btn'} style={{ minWidth: 110, height: 40, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }} onClick={toggle}>{following ? 'Unfollow' : 'Follow'}</button></div>}
       {!user && <p className="muted"><Link to="/login">Log in</Link> to follow this team.</p>}
