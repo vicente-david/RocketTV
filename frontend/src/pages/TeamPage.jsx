@@ -6,12 +6,14 @@ import { Loading, MatchRow, NotFound, RegionBadge, StatGrid } from '../component
 
 export default function TeamPage() {
   const { id } = useParams()
-  const { user, teams, follow, unfollow } = useAuth()
+  const { user, teams, follow, unfollow, favouriteTeamId, setFavourite, clearFavourite } = useAuth()
   const { data, loading } = useData(() => api.team(id), [id])
   if (loading) return <Loading />
   if (!data) return <NotFound what="team" />
   const following = teams.some((t) => t.team_id === +id)
   const toggle = () => (following ? unfollow(+id) : follow(+id)).catch((e) => alert(e.message))
+  const favourite = favouriteTeamId === +id
+  const toggleFav = () => (favourite ? clearFavourite() : setFavourite(+id)).catch((e) => alert(e.message))
   const { team, record, roster, matches } = data
   const current = roster.filter((p) => !p.end_date)
   const former = roster.filter((p) => p.end_date)
@@ -20,7 +22,7 @@ export default function TeamPage() {
       <span className="h1Alt">
         <h1>{team.team_name} <RegionBadge region={team.region_name} /></h1>
       </span>
-      {user?.role === 'viewer' && <div style={{ height: 48, marginBottom: 16 }}><button className={following ? 'btn ghost' : 'btn'} style={{ minWidth: 110, height: 40, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }} onClick={toggle}>{following ? 'Unfollow' : 'Follow'}</button></div>}
+      {user?.role === 'viewer' && <div style={{ height: 48, marginBottom: 16 }}><button className={following ? 'btn ghost' : 'btn'} style={{ minWidth: 110, height: 40, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }} onClick={toggle}>{following ? 'Unfollow' : 'Follow'}</button><button className={favourite ? 'btn ghost' : 'btn'} style={{ minWidth: 110, height: 40, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px', marginLeft: 8 }} onClick={toggleFav}>{favourite ? 'Unfavourite' : 'Favourite'}</button></div>}
       {!user && <p className="muted"><Link to="/login">Log in</Link> to follow this team.</p>}
       <StatGrid items={[['Series won', record.match_wins], ['Series lost', record.match_losses]]} />
       <h2>Current roster</h2>

@@ -133,9 +133,13 @@ def read_json(request):
 def current_user(request):
     if "user_id" not in request.session:
         return None
-    return {"user_id": request.session["user_id"],
+    user = {"user_id": request.session["user_id"],
             "username": request.session["username"],
             "role": request.session["role"]}
+    if user["role"] == "viewer":
+        rows = call("GetViewerFavourite", [user["user_id"]])
+        user["favourite_team_id"] = rows[0]["favourite_team_id"] if rows else None
+    return user
 
 def start_session(request, user_id, username, role):
     request.session.cycle_key() # get a fresh session ID on every login
@@ -275,3 +279,21 @@ def create_game(request, tournament_id, match_id):
     except IntegrityError:
         return JsonResponse({"error": "Tournament or game not found."}, status = 400)
     return JsonResponse({"game_id": rows[0]["game_id"]}, status = 201)
+
+
+@csrf_exempt
+@require_POST
+def set_favourite(request):
+    user = current_user(request)
+    if user is None:
+        return JsonResponse({"error": "Log in to pick a favourite team."}, status = 401)
+    if user["role"] != "viewer":
+        return JsonResponse({"error": "Only viewers can pick a favourite team."}, status = 403)
+    team_id = read_json(request).get("team_id")
+    if team_id is not None:
+        if not isinstance(team_id, int) or isinstance(team_id, bool):
+            return JsonResponse({"error": "team_id must be a number or null."}, status = 400)
+        if not call("GetTeam", [team_id]):
+            return JsonResponse({"error": "Team not found."}, status = 404)
+    call("SetFavouriteTeam", [user["user_id"], team_id])
+    return JsonResponse({"favourite_team_id": team_id})

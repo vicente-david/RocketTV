@@ -15,6 +15,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
   const [teams, setTeams] = useState([])
+  const [favouriteTeamId, setFavouriteTeamId] = useState(null)
 
   const loadTeams = useCallback(async () => {
     try {
@@ -27,6 +28,7 @@ export function AuthProvider({ children }) {
     fetch('/api/auth/me/', { credentials: 'same-origin' })
       .then((r) => r.json()).then((d) => setUser(d.user || null)).catch(() => {}).finally(() => setReady(true))
   }, [])
+  useEffect(() => { setFavouriteTeamId(user?.favourite_team_id ?? null) }, [user])
   useEffect(() => { if (user?.role === 'viewer') loadTeams(); else setTeams([]) }, [user, loadTeams])
 
   const login = async (role, username, password) => setUser((await post('/api/auth/login/', { role, username, password })).user)
@@ -34,6 +36,9 @@ export function AuthProvider({ children }) {
   const logout = async () => { try { await post('/api/auth/logout/') } finally { setUser(null) } }
   const follow = async (id) => { await post(`/api/teams/${id}/follow/`); await loadTeams() }
   const unfollow = async (id) => { await post(`/api/teams/${id}/unfollow/`); await loadTeams() }
+  // favourite team: POST /api/me/favourite/ {team_id}; null clears it (proposed contract, see BACKEND_SUGGESTION_for_chencho.md)
+  const setFavourite = async (id) => { const d = await post('/api/me/favourite/', { team_id: id }); setFavouriteTeamId(d.favourite_team_id ?? id) }
+  const clearFavourite = async () => { await post('/api/me/favourite/', { team_id: null }); setFavouriteTeamId(null) }
 
-  return <AuthCtx.Provider value={{ user, ready, teams, login, register, logout, follow, unfollow }}>{children}</AuthCtx.Provider>
+  return <AuthCtx.Provider value={{ user, ready, teams, favouriteTeamId, setFavourite, clearFavourite, login, register, logout, follow, unfollow }}>{children}</AuthCtx.Provider>
 }

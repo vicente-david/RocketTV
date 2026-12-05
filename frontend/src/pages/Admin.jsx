@@ -147,7 +147,7 @@ export default function Admin() {
   return (
     <>
       <h1>Admin</h1>
-      <p>Hello <b>{user.username}</b>.</p>
+      <p>Hello <b>{user.username}</b></p>
       {loadError && <p role="alert" className="admin-err">Could not load teams/tournaments: {loadError}</p>}
       <div className="admin-grid">
         <AddMatch teams={teams} tournaments={tournaments} onCreated={() => setRefreshKey((n) => n + 1)} />

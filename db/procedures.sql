@@ -59,6 +59,8 @@ DROP PROCEDURE IF EXISTS RegisterViewer;
 DROP PROCEDURE IF EXISTS FollowTeam;
 DROP PROCEDURE IF EXISTS UnfollowTeam;
 DROP PROCEDURE IF EXISTS GetViewerTeams;
+DROP PROCEDURE IF EXISTS SetFavouriteTeam;
+DROP PROCEDURE IF EXISTS GetViewerFavourite;
 DROP PROCEDURE IF EXISTS CreateMatch;
 DROP PROCEDURE IF EXISTS CreateGame;
 
@@ -561,4 +563,14 @@ BEGIN
     SELECT
         v_game_id AS game_id;
 END //
+CREATE PROCEDURE SetFavouriteTeam(IN p_user_id INT, IN p_team_id INT)
+BEGIN
+    UPDATE Viewer SET FavouriteTeamID = p_team_id WHERE UserID = p_user_id;
+END //
+
+CREATE PROCEDURE GetViewerFavourite(IN p_user_id INT)
+BEGIN
+    SELECT FavouriteTeamID AS favourite_team_id FROM Viewer WHERE UserID = p_user_id;
+END //
+
 DELIMITER ;

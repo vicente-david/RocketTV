@@ -5519,8 +5519,8 @@ INSERT INTO PlayerPlaysGame(TournamentID, MatchID, GameID, PlayerID, TeamID, Dem
     (42, 7, 7, 18, 6, 1, 109, 0, 0, 0, 2, 0);
 
 INSERT INTO Admin(UserID, Password, Username, Email) VALUES
-    (1, 'pbkdf2_sha256$1500000$g8je0NJxrSMIO6I9rFGXeE$Y7wqSENIXqhtCStt87dPdUYuHGHptV//6niUAGGMmzE=', 'FirstADMIN229', 'iloverl2@gmail.com'),        -- abcdefghi
-    (2, 'pbkdf2_sha256$1500000$giAPYuTFtpG8yZXDzBKLAS$q+xQ9E8cXvvcbsZZWXE3hwfG9NUBlcIS9LOlQJEkhdY=', 'Second_adminXD', 'admin4life@hotmail.com');   -- jklmnopqrst
+    (1, 'pbkdf2_sha256$1500000$g8je0NJxrSMIO6I9rFGXeE$Y7wqSENIXqhtCStt87dPdUYuHGHptV//6niUAGGMmzE=', 'admin1', 'admin1@ucalgary.ca'), -- abcdefghi
+    (2, 'pbkdf2_sha256$1500000$giAPYuTFtpG8yZXDzBKLAS$q+xQ9E8cXvvcbsZZWXE3hwfG9NUBlcIS9LOlQJEkhdY=', 'admin2', 'admin2@ucalgary.ca'); -- jklmnopqrst
 
 INSERT INTO Viewer(UserID, Password, Username, Email, FavouriteTeamID) VALUES
     (1, 'pbkdf2_sha256$1500000$y9YDQTWVqo1YqkKXdt8Hfu$dMDMEih4gN2mVc9KyVdGu784BcmO3f2XQ4lUtKoSNUU=', 'TheBestPLAYER267', 'bestplayer@yahoo.ca', 1),   -- rocketleague420
