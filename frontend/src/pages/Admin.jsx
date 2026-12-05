@@ -44,7 +44,7 @@ function AddMatch({ teams, tournaments, onCreated }) {
 
   return (
     <form className="admin-card" onSubmit={submit}>
-      <div className="admin-card-head"><h2>Add match</h2><p className="muted">Schedule a new series.</p></div>
+      <div className="admin-card-head"><h2>Add match</h2><p className="muted">Schedule a new series</p></div>
       <Status s={status} />
       <label className="field">Tournament
         <select name="tournament" required defaultValue="">
@@ -107,7 +107,7 @@ function AddGame({ tournaments, refreshKey }) {
 
   return (
     <form className="admin-card" onSubmit={submit}>
-      <div className="admin-card-head"><h2>Add game</h2><p className="muted">Record a game result.</p></div>
+      <div className="admin-card-head"><h2>Add game</h2><p className="muted">Record a game result</p></div>
       <Status s={status} />
       <label className="field">Tournament
         <select value={tid} onChange={(e) => { setTid(e.target.value); setStatus(null) }} required>
