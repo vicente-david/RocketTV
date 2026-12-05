@@ -1,4 +1,5 @@
 # Rocket.TV
+Github Link: https://github.com/vicente-david/RocketTV.git
 
 Rocket.TV is a mobile friendly web application for Rocket League esports results (CPSC 471, Group 16). It stores seasons, splits, Opens, Majors and Worlds, matches and games, teams, players and per game player statistics in a MySQL database. Guests browse read only. Viewers register, follow teams and pick a favourite team. Admins add matches and games.
 
