@@ -12,6 +12,8 @@ export default function Home() {
         <h1>Rocket League esports, tracked.</h1>
         <p>Browse tournaments, teams, players and stats. No typing needed, just tap.</p>
         <div className="cta">
+          <Link className="btn" to="/tournaments">Tournaments</Link>
+          <Link className="btn ghost" to="/leaderboard">Leaderboard</Link>
         </div>
       </section>
       <h2>Latest results</h2>
