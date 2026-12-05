@@ -90,3 +90,6 @@ tr + tr td { border-top: 1px solid var(--line); }
 .admin-grid { display: flex; flex-wrap: wrap; gap: 3rem; align-items: flex-start; }
 .admin-ok { color: #4ade80; } .admin-err { color: #ff6b6b; }
 .admin-grid .field select { height: 44px !important; min-height: 44px !important; padding: 0 16px !important; cursor: pointer; }
+.h1Alt h1 { display: flex; align-items: center; gap: 10px; }
+.star { background: none; border: 0; padding: 0; margin: 0; cursor: pointer; color: var(--text); display: inline-flex; align-items: center; transition: transform 0.1s ease-in; }
+.star:hover { filter: brightness(1.15); transform: scale(1.15); }
