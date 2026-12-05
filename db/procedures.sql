@@ -59,6 +59,8 @@ DROP PROCEDURE IF EXISTS RegisterViewer;
 DROP PROCEDURE IF EXISTS FollowTeam;
 DROP PROCEDURE IF EXISTS UnfollowTeam;
 DROP PROCEDURE IF EXISTS GetViewerTeams;
+DROP PROCEDURE IF EXISTS CreateMatch;
+DROP PROCEDURE IF EXISTS CreateGame;
 
 DELIMITER //
 CREATE PROCEDURE GetAllTeams()
@@ -467,6 +469,7 @@ BEGIN
     LIMIT 20;
 END //
 
+-- login procedure
 CREATE PROCEDURE GetUserForLogin(IN p_role VARCHAR(10), IN p_username VARCHAR(25))
 BEGIN
     IF p_role = 'admin' THEN
@@ -486,6 +489,7 @@ BEGIN
     END IF;
 END // 
 
+-- viewer procedures
 CREATE PROCEDURE RegisterViewer(IN p_username VARCHAR(25), IN p_email VARCHAR(100), IN p_password_hash VARCHAR(255))
 BEGIN
     INSERT INTO Viewer(Username, Email, Password)
@@ -515,4 +519,46 @@ BEGIN
     JOIN Team T ON VFT.TeamID = T.TeamID
     WHERE VFT.UserID = p_user_id;
 END // 
+
+-- admin procedures
+CREATE PROCEDURE CreateMatch(IN p_tournament_id INT, IN p_team1_id INT, IN p_team2_id INT, IN p_best_of INT)
+BEGIN
+    DECLARE v_match_id INT; -- local variable in the procedure
+
+    SELECT 
+        COALESCE(MAX(MatchID), 0) + 1 INTO v_match_id -- v_match_id = next MatchID. 1 if none exist for that tournament
+    FROM SeriesMatch
+    WHERE TournamentID = p_tournament_id;
+
+    INSERT INTO SeriesMatch(TournamentID, MatchID, Team1ID, Team2ID, BestOf)
+    VALUES (p_tournament_id, v_match_id, p_team1_id, p_team2_id, p_best_of);
+    -- team1score/team2score aren't listed so they'll default to 0.
+
+    SELECT 
+        v_match_id AS match_id; -- return the new ID
+END //
+
+CREATE PROCEDURE CreateGame(IN p_tournament_id INT, IN p_match_id INT, IN p_team1_score INT, IN p_team2_score INT, IN p_date DATE)
+BEGIN
+    DECLARE v_game_id INT;
+
+    SELECT
+        COALESCE(MAX(GameID), 0) + 1 INTO v_game_id
+    FROM Game G
+    WHERE TournamentID = p_tournament_id AND MatchID = p_match_id;
+
+    INSERT INTO Game(TournamentID, MatchID, GameID, Team1Score, Team2Score, Date)
+    VALUES (p_tournament_id, p_match_id, v_game_id, p_team1_score, p_team2_score, p_date);
+
+    UPDATE SeriesMatch SM
+    SET 
+        SM.Team1Score = (SELECT COUNT(*) FROM Game G WHERE G.TournamentID = p_tournament_id 
+                                        AND G.MatchID = p_match_id AND G.Team1Score > G.Team2Score),
+        SM.Team2Score = (SELECT COUNT(*) FROM Game G WHERE G.TournamentID = p_tournament_id 
+                                        AND G.MatchID = p_match_id AND G.Team2Score > G.Team1Score)
+    WHERE SM.TournamentID = p_tournament_id AND SM.MatchID = p_match_id;
+
+    SELECT
+        v_game_id AS game_id;
+END //
 DELIMITER ;

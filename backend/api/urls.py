@@ -22,5 +22,7 @@ urlpatterns = [
     path("auth/me/", views.me),
     path("teams/<int:team_id>/follow/", views.follow_team),
     path("teams/<int:team_id>/unfollow/", views.unfollow_team),
-    path("me/teams/", views.my_teams)
+    path("me/teams/", views.my_teams),
+    path("tournaments/<int:tournament_id>/matches/", views.create_match),
+    path("matches/<int:tournament_id>/<int:match_id>/games/", views.create_game)
 ]

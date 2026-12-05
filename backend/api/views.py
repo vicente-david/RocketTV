@@ -143,8 +143,8 @@ def start_session(request, user_id, username, role):
     request.session["username"] = username
     request.session["role"] = role
 
-@csrf_exempt
-@require_POST
+@csrf_exempt # bypass Django's built in csrf protection
+@require_POST # only runs if the request is a POST
 def login(request):
     body = read_json(request)
     role = body.get("role", "viewer")
@@ -224,3 +224,54 @@ def my_teams(request):
     if user["role"] != "viewer":
         return JsonResponse({"error": "Only viewers can follow teams."}, status = 403) # 403 = logged in, but role can't do this
     return JsonResponse({"teams": call("GetViewerTeams", [user["user_id"]])})
+
+@csrf_exempt
+@require_POST
+def create_match(request, tournament_id):
+    user = current_user(request)
+    if user is None:
+        return JsonResponse({"error": "Log in to add matches."}, status = 401)
+    if user["role"] != "admin":
+        return JsonResponse({"error": "Only admins can add matches."}, status = 403)
+
+    body = read_json(request)
+    team1_id, team2_id, best_of = body.get("team1_id"), body.get("team2_id"), body.get("best_of")
+    if team1_id == team2_id or best_of not in (5, 7):
+        return JsonResponse({"error": "Pick two different teams and best of 5 or 7."}, status = 400)
+
+    try:
+        rows = call("CreateMatch", [tournament_id, team1_id, team2_id, best_of])
+    except IntegrityError: # fk failed, tournament or team doesn't exist
+        return JsonResponse({"error": "Tournament or team not found."}, status = 400)
+    return JsonResponse({"match_id": rows[0]["match_id"]}, status = 201)
+
+@csrf_exempt
+@require_POST
+def create_game(request, tournament_id, match_id):
+    user = current_user(request)
+    if user is None:
+        return JsonResponse({"error": "Log in to add games."}, status = 401)
+    if user["role"] != "admin":
+        return JsonResponse({"error": "Only admins can add games."}, status = 403)
+
+    body = read_json(request)
+    team1_score, team2_score, date = body.get("team1_score"), body.get("team2_score"), body.get("date")
+    if team1_score == team2_score:
+        return JsonResponse({"error": "A game cannot end in a draw."}, status = 400)
+
+    info = call("GetMatch", [tournament_id, match_id])
+    if not info:
+        return JsonResponse({"error": "Match not found"}, status = 404)
+    team1_wins = info[0]["team1_score"]
+    team2_wins = info[0]["team2_score"]
+    best_of = info[0]["best_of"]
+
+    wins_needed = (best_of // 2) + 1 # 4 for BO7 or 3 for BO5
+    if team1_wins >= wins_needed or team2_wins >= wins_needed:
+        return JsonResponse({"error": "This series is already decided"}, status = 400)
+
+    try:
+        rows = call("CreateGame", [tournament_id, match_id, team1_score, team2_score, date])
+    except IntegrityError:
+        return JsonResponse({"error": "Tournament or game not found."}, status = 400)
+    return JsonResponse({"game_id": rows[0]["game_id"]}, status = 201)
