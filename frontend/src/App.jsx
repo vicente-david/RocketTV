@@ -60,7 +60,7 @@ export default function App() {
         <UserMenu />
       </header>
       <nav className="tabs">
-        {[['/', 'Home'], ['/tournaments', 'Tournaments'], ['/teams', 'Teams'], ['/leaderboard', 'Leaders'], ['/compare', 'Compare']].map(([to, label]) => (
+        {[['/', 'Home'], ['/tournaments', 'Tournaments'], ['/teams', 'Teams'], ['/leaderboard', 'Leaderboard'], ['/compare', 'Compare']].map(([to, label]) => (
           <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>
         ))}
       </nav>

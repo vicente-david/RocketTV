@@ -13,7 +13,7 @@ export default function Leaderboard() {
   const { data, loading } = useData(() => api.leaderboard(stat, region), [stat, region])
   return (
     <>
-      <h1>Leaderboards</h1>
+      <h1>Leaderboard</h1>
       <span className="chipsAlt">
         <Chips options={STATS} value={stat} onChange={setStat} />
       </span>

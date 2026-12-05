@@ -15,10 +15,10 @@ main { max-width: 900px; margin: 0 auto; padding: 1rem 16px 4rem; }
 .top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); justify-content: space-between;}
 .logo { color: var(--h); font-weight: 800; font-size: 1.25rem; transition: transform 0.1s ease-in;} .logo span { color: var(--accent2);} 
 .logo:hover { text-decoration: none; transform: scale(1.10);}
-.searchbox {--iconWidth: 25px; --iconSpacing: 10px; flex: 1; max-width: 45%; display: flex; align-items: center;} 
-.searchbox input { flex: 1; padding: 0 0 0 calc(var(--iconSpacing) + var(--iconWidth));}
-.searchbox input:hover{border-color: var(--accent);}
-.searchbox img {width: var(--iconWidth); position: relative; left: calc(var(--iconWidth) + 0.5*var(--iconSpacing));}
+.searchbox {--iconWidth: 20px; --iconSpacing: 10px; flex: 1; max-width: 45%; display: flex; align-items: center;} 
+.searchbox {--iconWidth: 20px; --iconGap: 12px; flex: 1; max-width: 45%; display: flex; align-items: center;}
+.searchbox input { flex: 1; padding: 0 0 0 calc(var(--iconGap) + var(--iconWidth) + 8px);}
+.searchbox img {width: var(--iconWidth); position: relative; left: calc(var(--iconWidth) + var(--iconGap));}
 .login-link { white-space: nowrap; color: var(--text); display: flex; align-items: center; flex-direction: column; font-size: 0.9rem; transition: transform 0.1s ease-in;} 
 .login-link:hover{filter: brightness(1.15); transform: scale(1.05);}
 .login-link img{ height: 40px;}
@@ -93,3 +93,29 @@ tr + tr td { border-top: 1px solid var(--line); }
 .h1Alt h1 { display: flex; align-items: center; gap: 10px; }
 .star { background: none; border: 0; padding: 0; margin: 0; cursor: pointer; color: var(--text); display: inline-flex; align-items: center; transition: transform 0.1s ease-in; }
 .star:hover { filter: brightness(1.15); transform: scale(1.15); }
+
+.admin-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: .6rem 0 1rem; padding: 1.2rem 1.4rem; background: linear-gradient(135deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 14px; }
+.admin-header h1 { text-align: left; margin: 0 0 .2rem; }
+.admin-header p { margin: 0; }
+.admin-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 1.2rem; }
+.admin-tile { display: grid; gap: 2px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; }
+.admin-tile:nth-child(2) { border-left-color: var(--accent2); }
+.admin-tile:nth-child(3) { border-left-color: var(--win); }
+.admin-tile-label { font-size: .78rem; color: #8b95bd; text-transform: uppercase; letter-spacing: .05em; }
+.admin-tile-value { font-size: 1.9rem; font-weight: 800; color: var(--h); }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.admin-card { display: grid; gap: 14px; padding: 1.2rem 1.3rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.admin-card-head h2 { margin: 0 0 .15rem; }
+.admin-card-head p { margin: 0; font-size: .85rem; }
+.admin-card .btn { justify-self: start; }
+.admin-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.admin-series { margin: 0; padding: 8px 12px; background: var(--panel2); border-radius: 8px; font-size: .9rem; }
+.admin-banner { padding: 10px 14px; border-radius: 8px; font-size: .9rem; border: 1px solid; }
+.admin-banner.ok { color: var(--win); background: rgba(74, 222, 128, .1); border-color: rgba(74, 222, 128, .4); }
+.admin-banner.err { color: #ff8a8a; background: rgba(255, 107, 107, .1); border-color: rgba(255, 107, 107, .4); }
+.admin-recent { margin-top: 16px; }
+.admin-recent-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; color: var(--text); }
+.admin-recent-row:hover { border-color: var(--accent); text-decoration: none; }
+.admin-recent-teams { color: var(--h); text-align: center; }
+.admin-card select { height: 44px !important; min-height: 44px !important; padding: 0 16px !important; cursor: pointer; }
+.admin-header h1, .admin-header p, .admin-card-head h2, .admin-card-head p { text-align: left; margin-top: 0; }

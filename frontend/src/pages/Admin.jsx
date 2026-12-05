@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 
 async function send(path, body) {
@@ -20,7 +20,7 @@ const tName = (t) => t.name || `Tournament ${t.tournament_id}`
 
 function Status({ s }) {
   if (!s) return null
-  return <p role={s.ok ? 'status' : 'alert'} className={s.ok ? 'admin-ok' : 'admin-err'}>{s.text}</p>
+  return <div role={s.ok ? 'status' : 'alert'} className={`admin-banner ${s.ok ? 'ok' : 'err'}`}>{s.text}</div>
 }
 
 function AddMatch({ teams, tournaments, onCreated }) {
@@ -43,14 +43,16 @@ function AddMatch({ teams, tournaments, onCreated }) {
   }
 
   return (
-    <form className="form" onSubmit={submit}>
-      <h2>Add match</h2>
+    <form className="admin-card" onSubmit={submit}>
+      <div className="admin-card-head"><h2>Add match</h2><p className="muted">Schedule a new series.</p></div>
+      <Status s={status} />
       <label className="field">Tournament
         <select name="tournament" required defaultValue="">
           <option value="" disabled>Select tournament</option>
           {tournaments.map((t) => <option key={t.tournament_id} value={t.tournament_id}>{tName(t)}</option>)}
         </select>
       </label>
+      <div className="admin-row">
       <label className="field">Team 1
         <select name="team1" required defaultValue="">
           <option value="" disabled>Select team</option>
@@ -63,11 +65,11 @@ function AddMatch({ teams, tournaments, onCreated }) {
           {teams.map((t) => <option key={t.team_id} value={t.team_id}>{t.team_name}</option>)}
         </select>
       </label>
+      </div>
       <label className="field">Best of
         <select name="best_of" defaultValue="7"><option value="5">5</option><option value="7">7</option></select>
       </label>
       <button className="btn" type="submit" disabled={busy}>{busy ? 'Adding...' : 'Add match'}</button>
-      <Status s={status} />
     </form>
   )
 }
@@ -104,8 +106,9 @@ function AddGame({ tournaments, refreshKey }) {
   }
 
   return (
-    <form className="form" onSubmit={submit}>
-      <h2>Add game</h2>
+    <form className="admin-card" onSubmit={submit}>
+      <div className="admin-card-head"><h2>Add game</h2><p className="muted">Record a game result.</p></div>
+      <Status s={status} />
       <label className="field">Tournament
         <select value={tid} onChange={(e) => { setTid(e.target.value); setStatus(null) }} required>
           <option value="" disabled>Select tournament</option>
@@ -118,20 +121,27 @@ function AddGame({ tournaments, refreshKey }) {
           {matches.map((m) => <option key={m.match_id} value={m.match_id}>#{m.match_id} {m.team1_name} vs {m.team2_name} ({m.team1_score}-{m.team2_score}, BO{m.best_of})</option>)}
         </select>
       </label>
-      {match && <p className="muted">Series: {match.team1_name} {match.team1_score} - {match.team2_score} {match.team2_name}</p>}
-      <label className="field">{match ? match.team1_name : 'Team 1'} score<input name="team1_score" type="number" min="0" required /></label>
-      <label className="field">{match ? match.team2_name : 'Team 2'} score<input name="team2_score" type="number" min="0" required /></label>
+      {match && <p className="admin-series">Series: <b>{match.team1_name} {match.team1_score} - {match.team2_score} {match.team2_name}</b></p>}
+      <div className="admin-row">
+        <label className="field">{match ? match.team1_name : 'Team 1'} score<input name="team1_score" type="number" min="0" required /></label>
+        <label className="field">{match ? match.team2_name : 'Team 2'} score<input name="team2_score" type="number" min="0" required /></label>
+      </div>
       <label className="field">Date<input name="date" type="date" required /></label>
       <button className="btn" type="submit" disabled={busy || !mid}>{busy ? 'Adding...' : 'Add game'}</button>
-      <Status s={status} />
     </form>
   )
+}
+
+function Tile({ label, value }) {
+  return <div className="admin-tile"><span className="admin-tile-label">{label}</span><b className="admin-tile-value">{value ?? '–'}</b></div>
 }
 
 export default function Admin() {
   const { user, ready } = useAuth()
   const [teams, setTeams] = useState([])
   const [tournaments, setTournaments] = useState([])
+  const [recent, setRecent] = useState([])
+  const [matchCount, setMatchCount] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
 
@@ -142,13 +152,34 @@ export default function Admin() {
       .catch((err) => setLoadError(err.message))
   }, [user])
 
+  // recent matches + total match count; refreshed whenever a match/game is added
+  useEffect(() => {
+    if (!user || user.role !== 'admin') return
+    getJson('/api/matches/recent/').then((d) => setRecent(d.matches || [])).catch(() => setRecent([]))
+  }, [user, refreshKey])
+
+  useEffect(() => {
+    if (!tournaments.length) return
+    Promise.all(tournaments.map((t) => getJson(`/api/tournaments/${t.tournament_id}/`).then((d) => (d.matches || []).length).catch(() => 0)))
+      .then((counts) => setMatchCount(counts.reduce((a, b) => a + b, 0)))
+  }, [tournaments, refreshKey])
+
   if (!ready) return <p className="muted">Loading...</p>
   if (!user || user.role !== 'admin') return <Navigate to="/login" replace />
   return (
     <>
-      <h1>Admin</h1>
-      <p>Hello <b>{user.username}</b></p>
-      {loadError && <p role="alert" className="admin-err">Could not load teams/tournaments: {loadError}</p>}
+      <header className="admin-header">
+        <div>
+          <h1>Admin Dashboard</h1>
+          <p className="muted">Hello <b>{user.username}</b></p>
+        </div>
+      </header>
+      {loadError && <div role="alert" className="admin-banner err">Could not load teams/tournaments: {loadError}</div>}
+      <div className="admin-tiles">
+        <Tile label="Teams" value={teams.length || null} />
+        <Tile label="Tournaments" value={tournaments.length || null} />
+        <Tile label="Matches" value={matchCount} />
+      </div>
       <div className="admin-grid">
         <AddMatch teams={teams} tournaments={tournaments} onCreated={() => setRefreshKey((n) => n + 1)} />
         <AddGame tournaments={tournaments} refreshKey={refreshKey} />
